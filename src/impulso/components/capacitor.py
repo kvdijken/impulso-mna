@@ -38,7 +38,7 @@ initial voltage conditions and providing matrix stamping plus current
 evaluation.
 """
 
-from typing import Optional
+from typing import Optional, Tuple
 
 from quantiphy import Quantity
 
@@ -106,7 +106,7 @@ class Capacitor(Component, Stamper, HasAdmittance):
     def initialize_transient_state(self, ctx: Context):
         self.update_state(ctx)
 
-    def update_state(self, ctx: Context):
+    def _get_state(self, ctx: Context) -> Tuple[complex, complex]:
         i, j = ctx.idx_query_fn(self)
         if i is not None:
             v1 = ctx.x[i]
@@ -116,7 +116,15 @@ class Capacitor(Component, Stamper, HasAdmittance):
             v2 = ctx.x[j]
         else:
             v2 = 0
+        return v1, v2
+
+    def update_state(self, ctx: Context):
+        v1, v2 = self._get_state(ctx)
         self.previous_voltage = v2 - v1
+
+    def initial_state_from_solution(self, ctx: Context) -> None:
+        v1, v2 = self._get_state(ctx)
+        self.initial_voltage = v2 - v1
 
     def stamp(self, ctx: Context):
 

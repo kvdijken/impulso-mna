@@ -68,6 +68,14 @@ class CircuitItem(abc.ABC):
         """Update internal state based on current solution for transient analysis."""
         pass
 
+    def initial_state_from_solution(self, ctx: Context) -> None:
+        """
+        Transfers the current solution to the initial state.
+        This can be used to simulate changes in simulation
+        parameters between transient analyses.
+        """
+        pass
+
 
 class Context():
     ground_node: Node
@@ -81,11 +89,6 @@ class Context():
     s: Optional[complex] # complex frequency
 
     # query index into admittance matrix for a given circuit item
-#    idx_query_fn: Callable[[CircuitItem |      # query circuit item
-#                            int |              # query node
-#                            list[int] |        # query list of nodes
-#                            Tuple[Node, ...]], # query tuple of nodes
-#                            Tuple[int, ...]]   # returns list of indices into admittance matrix
     idx_query_fn: Callable[[CircuitItem |      # query circuit item
                             Tuple[Node, ...]], # query list of nodes
                             Tuple[int |

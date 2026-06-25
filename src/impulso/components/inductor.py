@@ -207,6 +207,10 @@ class Inductor(Component):
         augm = ctx.augm_query_fn(self)
         self.previous_current = ctx.x[augm]
 
+    def initial_state_from_solution(self, ctx: Context) -> None:
+        augm = ctx.augm_query_fn(self)
+        self.initial_current = ctx.x[augm]
+
     def stamps(self) -> bool:
         # Let the stamping helper handle the stamping of the inductor.
         return False

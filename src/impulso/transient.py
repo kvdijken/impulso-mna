@@ -127,6 +127,7 @@ class Solver_Transient(Solver_ACDC):
     def solve(self,
               t_stop: float,
               dt: float,
+              save_state: bool = False,
               show_output: bool = False,
               stats: Optional[Statistics] = None # if not None, this function will not own the stats and not print them
               ) -> Tuple[np.ndarray, List[Dict[int, float]], List[Dict[str | Component, float]]]:
@@ -134,6 +135,8 @@ class Solver_Transient(Solver_ACDC):
         '''
         self._show_output = show_output
         with Statistics(show_output,stats) as self._stats:
+            self._reset_cache()
+            
             self.ctx = self._create_context(freq=None) # create context with transient analysis type
             # Create time series
             times = np.arange(0, t_stop + dt / 2, dt)
@@ -185,6 +188,11 @@ class Solver_Transient(Solver_ACDC):
                         self.ctx.current_history.append(current.copy()) # pyright: ignore[reportAttributeAccessIssue]
                         for comp in self.components:
                             comp.update_state(self.ctx)
+                    if save_state:
+                        # Save the current solution for the next transient simulation
+                        # as a new initial for all components (which carry state).
+                        for comp in self.components:
+                            comp.initial_state_from_solution(self.ctx)
                 except np.linalg.LinAlgError as e:
                     # Catch linear algebra errors that may occur during
                     # the solve_mna calls, which may be due to numerical
@@ -213,9 +221,17 @@ def solve_transient(circuit: Circuit,
                                ]]:
     solver = Solver_Transient(circuit, dt=dt)
     with Statistics(show_output,stats) as _stats:
-        time, _v, _c = solver.solve(t_stop, dt, show_output=show_output, stats=_stats)
+        time, _v, _c = solver.solve(t_stop, dt, show_output=show_output, stats=_stats, save_state=True)
         _v = transpose_dicts(_v)
         _c = transpose_dicts(_c)
     return time, _v, _c # type: ignore
 
 
+def save_state(circuit: Circuit) -> None:
+    '''
+    Save solution to initial conditions for next
+    transient simulation.
+    '''
+    for comp in circuit.components:
+        comp.initial_state_from_solution(ctx)
+    pass
