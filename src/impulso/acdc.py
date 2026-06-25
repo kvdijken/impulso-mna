@@ -210,7 +210,7 @@ class Solver_ACDC():
         # Prepare the circuit for solving
 
         # Get all the stamping helpers
-        for name, factory in registry.factories(cls=StampingHelper):
+        for _, factory in registry.factories(cls=StampingHelper):
             stamping_helper = factory.create_helper(self.circuit, self.ctx)
             if stamping_helper is not None:
                 self._stamping_components.append(stamping_helper)
