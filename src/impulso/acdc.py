@@ -99,7 +99,7 @@ class Solver_ACDC():
         self.ground_node = self.circuit.ground_node
         self._stamping_components = [] # components that need to be stamped in the MNA matrix (e.g. voltage sources, inductors, opamps, etc.)
         self._current_components = [] # components for which we want to extract currents after solving (e.g. voltage sources, inductors, opamps, etc.)
-
+        self._reset_cache()
 
     def _create_context(self, freq: float | None) -> Context:
         ctx = Context()

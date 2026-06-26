@@ -107,12 +107,15 @@ class InductorGroup(StampingHelper):
         # Stamp as a current source corresponding to the initial current condition.
         for ind in self._inductors:
             if ind._has_initial_condition():
-                p, q = ctx.idx_query_fn(ind)
                 i = ind.initial_current
-                if p is not None:
-                    ctx.z[p] -= i # amps
-                if q is not None:
-                    ctx.z[q] += i # amps
+                k = ctx.augm_query_fn(ind)
+                ctx.z[k] -= i
+                ctx.Y[k,k] = 1
+#                p, q = ctx.idx_query_fn(ind)
+#                if p is not None:
+#                    ctx.z[p] -= i # amps
+#                if q is not None:
+#                    ctx.z[q] += i # amps
             else:
                 # No initial condition specified.
                 # Treat as DC analysis.
@@ -219,6 +222,8 @@ class Inductor(Component):
         if ctx.analysis_type != Analysis.IC:
             return True
         else:
+            # TODO: Is this correct, not the other way round?
+            return True
             return not self._has_initial_condition()
 
         return ctx.analysis_type != Analysis.IC or not self._has_initial_condition()

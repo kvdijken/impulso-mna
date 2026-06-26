@@ -9,7 +9,7 @@ from numpy.typing import NDArray
 
 from .components.component import *
 from .sources.source import *
-from .acdc import Solver_ACDC, Statistics, Statistics
+from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents
 from .components.capacitor import Capacitor
 from .components.inductor import Inductor
 from .circuit import Circuit
@@ -124,19 +124,42 @@ class Solver_Transient(Solver_ACDC):
         super()._node_administration()
 
 
+    def solve_single_timestep(self,
+                              ctx: Context
+              ) -> Tuple[np.ndarray, List[Voltages], List[Currents]]:
+        '''
+        Solves the circuit for a single timestep ctx.t
+        '''
+        pass
+
+
+    def solve_until(self,
+                    ctx: Context,
+                    cond_fn: Callable
+              ) -> Tuple[np.ndarray, List[Voltages], List[Currents]]:
+        '''
+        Keep solving successive timesteps until a condition is met.
+        This condition is tested for with the supplied function
+        'cond_fn'. It may test for the end of a time series, or
+        test for a specific condition such as the circuit
+        having reached a steady state.
+        '''
+        pass
+
+
     def solve(self,
               t_stop: float,
               dt: float,
               save_state: bool = False,
               show_output: bool = False,
               stats: Optional[Statistics] = None # if not None, this function will not own the stats and not print them
-              ) -> Tuple[np.ndarray, List[Dict[int, float]], List[Dict[str | Component, float]]]:
-        '''              ^time       ^node voltages          ^component currents
+              ) -> Tuple[np.ndarray, List[Voltages], List[Currents]]:
+        '''              ^time       ^node voltages  ^component currents
         '''
         self._show_output = show_output
         with Statistics(show_output,stats) as self._stats:
             self._reset_cache()
-            
+
             self.ctx = self._create_context(freq=None) # create context with transient analysis type
             # Create time series
             times = np.arange(0, t_stop + dt / 2, dt)
@@ -207,6 +230,19 @@ class Solver_Transient(Solver_ACDC):
 
 
 
+def solve_transient_until(circuit: Circuit,
+                          dt: float,
+                          cond_fn: Callable,
+                          show_output: bool = False,
+                          stats: Optional[Statistics] = None
+                          ) -> Tuple[NDArray,          # time
+                                  Dict[Node,            # node
+                                          List[float]],   # voltage over time
+                                  Dict[str|Component, # component
+                                          List[float]     # current over time
+                                  ]]:
+    pass
+
 
 def solve_transient(circuit: Circuit,
                     t_stop: float,
@@ -227,11 +263,12 @@ def solve_transient(circuit: Circuit,
     return time, _v, _c # type: ignore
 
 
-def save_state(circuit: Circuit) -> None:
+def save_state(circuit: Circuit,
+               ctx: Context
+               ) -> None:
     '''
     Save solution to initial conditions for next
     transient simulation.
     '''
     for comp in circuit.components:
         comp.initial_state_from_solution(ctx)
-    pass

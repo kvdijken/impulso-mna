@@ -1,9 +1,10 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
+from impulso import *
+
 plt.rcParams['axes.xmargin'] = 0
 
-from impulso import *
 
 l1 = 1e-6
 l2 = 1.25e-6
@@ -62,9 +63,12 @@ f = 10.7e6
 circuit = make(f)
 print(circuit)
 
-t, v, i = solve_transient(circuit, t_stop=.2e-3, dt=1e-9, show_output=True)
-
-t, v, i = solve_transient(circuit, t_stop=.2e-3, dt=1e-9, show_output=True)
+if False:
+    t, v, i = solve_transient(circuit, t_stop=.2e-5, dt=1e-9, show_output=True)
+    t, v, i = solve_transient(circuit, t_stop=.2e-5, dt=1e-9, show_output=True)
+else:
+    t, v, i = solve_transient(circuit, t_stop=.2e-3, dt=1e-9, show_output=True)
+    t, v, i = solve_transient(circuit, t_stop=.2e-3, dt=1e-9, show_output=True)
 
 plt.plot(t,v[5],'k')
 plt.grid()

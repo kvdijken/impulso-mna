@@ -40,6 +40,7 @@ evaluation.
 
 from typing import Optional, Tuple
 
+import numpy as np
 from quantiphy import Quantity
 
 from .component import Component, Context, Stamper, HasAdmittance
@@ -106,24 +107,25 @@ class Capacitor(Component, Stamper, HasAdmittance):
     def initialize_transient_state(self, ctx: Context):
         self.update_state(ctx)
 
-    def _get_state(self, ctx: Context) -> Tuple[complex, complex]:
+    def _solution_voltage(self, ctx: Context) -> Tuple[float, float]:
+        assert ctx.analysis_type != Analysis.AC
         i, j = ctx.idx_query_fn(self)
         if i is not None:
-            v1 = ctx.x[i]
+            v1 = np.real(ctx.x[i])
         else:
             v1 = 0
         if j is not None:
-            v2 = ctx.x[j]
+            v2 = np.real(ctx.x[j])
         else:
             v2 = 0
         return v1, v2
 
     def update_state(self, ctx: Context):
-        v1, v2 = self._get_state(ctx)
+        v1, v2 = self._solution_voltage(ctx)
         self.previous_voltage = v2 - v1
 
     def initial_state_from_solution(self, ctx: Context) -> None:
-        v1, v2 = self._get_state(ctx)
+        v1, v2 = self._solution_voltage(ctx)
         self.initial_voltage = v2 - v1
 
     def stamp(self, ctx: Context):
