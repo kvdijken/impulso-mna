@@ -9,7 +9,7 @@ from numpy.typing import NDArray
 
 from .components.component import *
 from .sources.source import *
-from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents
+from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents, Time
 from .components.capacitor import Capacitor
 from .components.inductor import Inductor
 from .circuit import Circuit
@@ -124,27 +124,50 @@ class Solver_Transient(Solver_ACDC):
         super()._node_administration()
 
 
-    def solve_single_timestep(self,
-                              ctx: Context
-              ) -> Tuple[np.ndarray, List[Voltages], List[Currents]]:
+    def solve_initial_condition(self) -> Tuple[Voltages, Currents]:
+        self.ctx = self._create_context(freq=0)
+        self.ctx.analysis_type = Analysis.IC
+        ic_voltages = {}
+        ic_currents = {}
+        ...
+        return ic_voltages, ic_currents
+
+
+    def solve_single_timestep(self) -> Tuple[Voltages, Currents]:
         '''
         Solves the circuit for a single timestep ctx.t
+
+        For use in a transient simulation, the initial condition
+        stage has to be done already.
         '''
         pass
 
 
     def solve_until(self,
-                    ctx: Context,
-                    cond_fn: Callable
-              ) -> Tuple[np.ndarray, List[Voltages], List[Currents]]:
+                    cond_fn: Callable[[Context],bool]
+              ) -> Tuple[List[Time], List[Voltages], List[Currents]]:
         '''
         Keep solving successive timesteps until a condition is met.
         This condition is tested for with the supplied function
         'cond_fn'. It may test for the end of a time series, or
         test for a specific condition such as the circuit
         having reached a steady state.
+
+        Returns lists for time, voltages and currents so results
+        of succeeding timesteps cana be easily appended.
+
+        For use in a transient simulation, the initial condition
+        stage has to be done already.
         '''
-        pass
+        times = []
+        voltages = []
+        currents = []
+
+        while not cond_fn(self.ctx):
+            v, i = self.solve_single_timestep()
+            voltages.append(v)
+            currents.append(i)
+        return times, voltages, currents
 
 
     def solve(self,
@@ -241,6 +264,16 @@ def solve_transient_until(circuit: Circuit,
                                   Dict[str|Component, # component
                                           List[float]     # current over time
                                   ]]:
+    '''
+    Does do the initial conditioning step as part of
+    the transient simulation.
+    '''
+    solver = Solver_Transient(circuit, dt=dt)
+    with Statistics(show_output, stats) as _stats:
+        # IC phase
+        ic_voltages, ic_currents = solver.solve_initial_condition()
+        # Timesteps
+
     pass
 
 

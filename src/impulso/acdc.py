@@ -24,7 +24,8 @@ type MultipleFrequencySolution = Dict[float, SingleFrequencySolution]
 #                                     ^^^ frequency
 #                                            ^^^ single frequency solution
 
-type Times = List[float]
+type Time = float
+type Times = List[Time]
 type VoltagesSeries = Dict[Node, NDArray]
 type CurrentsSeries = Dict[str | Component, NDArray]
 type TimeSeriesSolution = Tuple[Times, VoltagesSeries, CurrentsSeries]
