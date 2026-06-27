@@ -9,9 +9,7 @@ from numpy.typing import NDArray
 
 from .components.component import *
 from .sources.source import *
-from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents, Time
-from .components.capacitor import Capacitor
-from .components.inductor import Inductor
+from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents, Time, Current
 from .circuit import Circuit
 from .pivot import transpose_dicts
 
@@ -124,12 +122,23 @@ class Solver_Transient(Solver_ACDC):
         super()._node_administration()
 
 
-    def solve_initial_condition(self) -> Tuple[Voltages, Currents]:
+    def solve_initial_condition(self, *,
+                                show_output: bool = False
+                                ) -> Tuple[Voltages, Currents]:
+        self._reset_cache()
         self.ctx = self._create_context(freq=0)
         self.ctx.analysis_type = Analysis.IC
         ic_voltages = {}
         ic_currents = {}
-        ...
+
+        if show_output:
+            print("\nSolving for initial conditions:")
+        self._node_administration()
+        for comp in self.components:
+            comp.init_state()
+        self.ctx.t = 0
+        ic_voltages, ic_currents = self._solve_mna(return_real=True)
+
         return ic_voltages, ic_currents
 
 
@@ -140,11 +149,15 @@ class Solver_Transient(Solver_ACDC):
         For use in a transient simulation, the initial condition
         stage has to be done already.
         '''
-        pass
+        self.ctx.t += self.ctx.dt
+        voltages, currents = self._solve_mna(return_real=True)
+        return voltages, currents
 
 
-    def solve_until(self,
-                    cond_fn: Callable[[Context],bool]
+    def solve_until(self, *,
+                    cond_fn: Callable[[Context],bool],
+                    show_output: bool = False,
+                    dt: float,
               ) -> Tuple[List[Time], List[Voltages], List[Currents]]:
         '''
         Keep solving successive timesteps until a condition is met.
@@ -156,18 +169,72 @@ class Solver_Transient(Solver_ACDC):
         Returns lists for time, voltages and currents so results
         of succeeding timesteps cana be easily appended.
 
-        For use in a transient simulation, the initial condition
-        stage has to be done already.
+        The initial condition solve will be done by this method.
         '''
-        times = []
-        voltages = []
-        currents = []
+        self._show_output = show_output
+        ic_voltages, ic_currents = self.solve_initial_condition(show_output=show_output)
 
-        while not cond_fn(self.ctx):
-            v, i = self.solve_single_timestep()
-            voltages.append(v)
-            currents.append(i)
-        return times, voltages, currents
+        time_ = [0.]
+        voltages_ = [ic_voltages]
+        currents_ = [ic_currents]
+
+        if show_output:
+            print("\nTransferring state from initial conditions.")
+
+        # Transfer state from Initial Conditions solve to the components,
+        # so that they can use this state during the transient solve
+        for comp in self.components:
+            comp.initialize_transient_state(self.ctx)
+
+        self._initialize()
+        if show_output:
+            print("\nStarting transient solve:")
+
+        self.ctx.analysis_type = Analysis.TRANSIENT
+        self._node_administration()
+        self.ctx.t = 0.
+        self.ctx.dt = dt
+
+        # Prepare history with the initial voltages for all nodes
+        # now at t=0
+        self.ctx.voltage_history = [ic_voltages.copy()] # pyright: ignore[reportAttributeAccessIssue]
+        self.ctx.current_history = [ic_currents.copy()] # pyright: ignore[reportAttributeAccessIssue]
+
+        self._reset_cache() # clear cache after initial conditions have been set and solved for,
+                            # so that we don't accidentally use cached values from the IC solve
+                            # during the transient solve
+
+        # TODO: solve end condition for progress report
+        with ProgressReporter(self.ctx, total=1) as progress:
+            try:
+                while not cond_fn(self.ctx):
+                    v, i = self.solve_single_timestep()
+                    time_.append(self.ctx.t)
+                    voltages_.append(v)
+                    currents_.append(i)
+                    if show_output:
+                        progress.update(self.ctx.t)
+                    self.ctx.voltage_history.append(v.copy()) # pyright: ignore[reportAttributeAccessIssue]
+                    self.ctx.current_history.append(i.copy()) # pyright: ignore[reportAttributeAccessIssue]
+                    for comp in self.components:
+                        comp.update_state(self.ctx)
+                if save_state:
+                    # Save the current solution for the next transient simulation
+                    # as a new initial for all components (which carry state).
+                    for comp in self.components:
+                        comp.initial_state_from_solution(self.ctx)
+            except np.linalg.LinAlgError as e:
+                # Catch linear algebra errors that may occur during
+                # the solve_mna calls, which may be due to numerical
+                # issues or due to the circuit becoming unsolvable at
+                # some point during the transient simulation. In this
+                # case, we print an error message and return the
+                # results up until the point where the error occurred.
+                if show_output:
+                    print(f"Linear algebra error at time {self.ctx.t}: {e}")
+                time_ = time_[:len(self.ctx.voltage_history)] # pyright: ignore[reportAttributeAccessIssue]
+
+        return time_, voltages_, currents_
 
 
     def solve(self,
@@ -194,7 +261,7 @@ class Solver_Transient(Solver_ACDC):
             self._node_administration()
             for comp in self.components:
                 comp.init_state()
-            self.ctx.t = times[0]
+            self.ctx.t = 0
             voltage, current = self._solve_mna(return_real=True)
 
             if show_output:
@@ -252,7 +319,6 @@ class Solver_Transient(Solver_ACDC):
         return times, self.ctx.voltage_history, self.ctx.current_history # pyright: ignore[reportReturnType, reportAttributeAccessIssue]
 
 
-
 def solve_transient_until(circuit: Circuit,
                           dt: float,
                           cond_fn: Callable,
@@ -260,24 +326,84 @@ def solve_transient_until(circuit: Circuit,
                           stats: Optional[Statistics] = None
                           ) -> Tuple[NDArray,          # time
                                   Dict[Node,            # node
-                                          List[float]],   # voltage over time
+                                       List[float]],   # voltage over time
                                   Dict[str|Component, # component
-                                          List[float]     # current over time
+                                       List[Current]     # current over time
                                   ]]:
-    '''
-    Does do the initial conditioning step as part of
-    the transient simulation.
-    '''
     solver = Solver_Transient(circuit, dt=dt)
-    with Statistics(show_output, stats) as _stats:
-        # IC phase
-        ic_voltages, ic_currents = solver.solve_initial_condition()
-        # Timesteps
-
-    pass
+    with Statistics(show_output,stats) as _stats:
+        _t, _v, _c = solver.solve_until(cond_fn=cond_fn, show_output=show_output,dt=dt)
+        _v = transpose_dicts(_v)
+        _c = transpose_dicts(_c)
+    return np.array(_t), _v, _c
 
 
 def solve_transient(circuit: Circuit,
+                    t_stop: float,
+                    dt: float,
+                    show_output: bool = False,
+                    stats: Optional[Statistics] = None
+                    ) -> Tuple[NDArray,          # time
+                               Dict[Node,            # node
+                                    List[float]],   # voltage over time
+                               Dict[str|Component, # component
+                                    List[Current]     # current over time
+                               ]]:
+
+    def endoftime(ctx: Context) -> bool:
+        return ctx.t + dt > t_stop
+
+    return solve_transient_until(circuit=circuit,
+                                 dt=dt,
+                                 cond_fn=endoftime,
+                                 show_output=show_output,
+                                 stats=stats)
+
+
+def solve_transient_until_steady_state(circuit: Circuit,
+                    t_stop: float,
+                    dt: float,
+                    show_output: bool = False,
+                    stats: Optional[Statistics] = None
+                    ) -> Tuple[NDArray,          # time
+                               Dict[Node,            # node
+                                    List[float]],   # voltage over time
+                               Dict[str|Component, # component
+                                    List[Current]     # current over time
+                               ]]:
+
+    def steady_state(ctx: Context) -> bool:
+        # TODO: write this function
+        return ctx.t + dt > t_stop
+
+    # We define steady state as the situation
+    # in which voltages over capacitors and
+    # currents through inductors do not change
+    # anymore over time. Oscillations in these
+    # values are allowed however.
+
+    # If there are no capacitors nor
+    # inductors, steady state is reached after
+    # the initial conditioning phase.
+
+    # Note that damped oscillations may oscillate
+    # around a fixed DC value. Taking the
+    # average AC value over a period will
+    # always give the DC value, even though
+    # the circuit may not be considered
+    # in steady state yet.
+    
+    # Collect all capacitors and inductors
+
+    #
+    return solve_transient_until(circuit=circuit,
+                                 dt=dt,
+                                 cond_fn=steady_state,
+                                 show_output=show_output,
+                                 stats=stats)
+
+
+def _solve_transient(circuit: Circuit,
                     t_stop: float,
                     dt: float,
                     show_output: bool = False,
