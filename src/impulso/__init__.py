@@ -22,7 +22,10 @@ from .sources.sinusoidalcurrentsource import SinusoidalCurrentSource
 from .sources.sinusoidalvoltagesource import SinusoidalVoltageSource
 from .sources.source import VoltageSource, PowerSource
 from .sweep import ac_sweep, dc_sweep
-from .transient import solve_transient
+from .transient import solve_transient, solve_transient_until_steady_state
 from .sources.vccs import VCCS
 from .sources.vcvs import VCVS
 from .components.wire import Wire
+from .steady_state import DCSteadyState, SteadyStateWithPeriodics
+
+

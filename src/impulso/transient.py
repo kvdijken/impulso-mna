@@ -12,6 +12,7 @@ from .sources.source import *
 from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents, Time, Current
 from .circuit import Circuit
 from .pivot import transpose_dicts
+from .steady_state import SteadyState, DCSteadyState, SteadyStateWithPeriodics
 
 
 import sys
@@ -197,6 +198,7 @@ class Solver_Transient(Solver_ACDC):
 
         # Prepare history with the initial voltages for all nodes
         # now at t=0
+        # voltage_history and current_history are of type List[Dict[K,Any]]
         self.ctx.voltage_history = [ic_voltages.copy()] # pyright: ignore[reportAttributeAccessIssue]
         self.ctx.current_history = [ic_currents.copy()] # pyright: ignore[reportAttributeAccessIssue]
 
@@ -372,15 +374,31 @@ def solve_transient_until_steady_state(circuit: Circuit,
                                     List[Current]     # current over time
                                ]]:
 
+    _allow_periodic: bool # Oscillations around DC value allowed in steady state
+    _tolerance: float
+
+    # Specific for periodics allowed:
+    _window: int # length of sample window
+    _frequency: float # detected frequency
+
+    ss: SteadyState
+
     def steady_state(ctx: Context) -> bool:
-        # TODO: write this function
-        return ctx.t + dt > t_stop
+        ss = DCSteadyState()
+
+        # TODO: Should be changed to only use inductor currents and capacitor voltages
+        _t = transpose_dicts(ctx.voltage_history) # pyright: ignore[reportAttributeAccessIssue]
+
+        # TODO: Should have same number of rows as the number of capacitors and inductors combined
+        x = np.array(_t[1],ndmin=2) # pyright: ignore[reportAttributeAccessIssue]
+
+        return ss.steady_state(x=x)
 
     # We define steady state as the situation
     # in which voltages over capacitors and
     # currents through inductors do not change
     # anymore over time. Oscillations in these
-    # values are allowed however.
+    # values are allowed however (if _allow_periodic==True).
 
     # If there are no capacitors nor
     # inductors, steady state is reached after
@@ -392,10 +410,39 @@ def solve_transient_until_steady_state(circuit: Circuit,
     # always give the DC value, even though
     # the circuit may not be considered
     # in steady state yet.
-    
+
+    # Idea: compare oscillation amplitudes
+    # to DC value.
+
+    # Idea: check ratio of signal amplitude
+    # to its mean value over the time window.
+    # This may be problematic  for damped
+    # oscillations around a DC value of 0.
+    # Or maybe compare it to the order of
+    # magnitude for other voltages and
+    # currents in the circuit (for this
+    # check the sources)
+
     # Collect all capacitors and inductors
 
-    #
+    # Create references for all inductor current history
+    # in i_hist
+
+    # Create pairs of nodes over all capacitors.
+    # For every steady_state check the entire
+    # capacitor history for every capacitor
+    # needs to be recalculated because at this
+    # level in the call hierarchy we ar enot sure
+    # at which moment the steady_state function
+    # will be called to add to a history list.
+    # This can be easy, because after transpose_dict
+    # we can subtract the two appropriate voltage_history
+    # arrays. Even for the ground node there is
+    # such a voltage history, so no special case
+    # for ground.
+    
+
+    #     #
     return solve_transient_until(circuit=circuit,
                                  dt=dt,
                                  cond_fn=steady_state,
