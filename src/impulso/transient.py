@@ -8,6 +8,8 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .components.component import *
+from .components.capacitor import Capacitor
+from .components.inductor import Inductor
 from .sources.source import *
 from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents, Time, Current
 from .circuit import Circuit
@@ -382,17 +384,62 @@ def solve_transient_until_steady_state(circuit: Circuit,
     _frequency: float # detected frequency
 
     ss: SteadyState
+    _first: bool = True
+    _capacitors: List[Capacitor]
+    _inductors: List[Inductor]
+    _rows: int
+    _nodes: List[Tuple[Node,Node]]
+    _current_history: List[int] # augmented index for the inductors
 
-    def steady_state(ctx: Context) -> bool:
+    def initialise(ctx: Context) -> None:
+        nonlocal ss, _capacitors, _inductors, _rows, _nodes, _current_history
+
         ss = DCSteadyState()
 
-        # TODO: Should be changed to only use inductor currents and capacitor voltages
-        _t = transpose_dicts(ctx.voltage_history) # pyright: ignore[reportAttributeAccessIssue]
+        # Collect all capacitors and inductors
+        _capacitors = circuit.all_of_type(Capacitor) # pyright: ignore
+        _inductors = circuit.all_of_type(Inductor) # pyright: ignore
+
+        # Collect the inductor current history locations
+        _current_history = []
+        for ind in _inductors:
+            k = ctx.augm_query_fn(ind)
+            _current_history.append(k)
+
+        # Collect the capcitor nodes. From these the voltages over
+        # the capacitors can be calculated later. There is no
+        # history recorded for the capcitor voltages, only for
+        # the node voltages.
+        _nodes = []
+        for cap in _capacitors:
+            i, j = ctx.nodes_query_fn(cap)
+            _nodes.append((i,j))
+
+        _rows = len(_inductors) + len(_capacitors)
+
+
+
+    def steady_state(ctx: Context) -> bool:
+        nonlocal _first, ss, _rows
+        if _first:
+            initialise(ctx)
+            _first = False
+
+        # Create history array
+        _v_hist = transpose_dicts(ctx.voltage_history) # pyright: ignore[reportAttributeAccessIssue]
+        _len = len(_v_hist[circuit.ground_node]) # pyright: ignore[reportAttributeAccessIssue]
+        history = np.zeros((_rows,_len)) # holder current AND voltage history
+
+        # Collect the capacitor voltages
+        for i, nodes in enumerate(_nodes):
+            v1 = np.array(_v_hist[nodes[1]])
+            v0 = np.array(_v_hist[nodes[0]])
+            history[i] = v1 - v0 # pyright: ignore[reportOperatorIssue]
 
         # TODO: Should have same number of rows as the number of capacitors and inductors combined
-        x = np.array(_t[1],ndmin=2) # pyright: ignore[reportAttributeAccessIssue]
+#        x = np.array(_t[1],ndmin=2) # pyright: ignore[reportAttributeAccessIssue]
 
-        return ss.steady_state(x=x)
+        return ss.steady_state(x=history)
 
     # We define steady state as the situation
     # in which voltages over capacitors and
@@ -423,10 +470,11 @@ def solve_transient_until_steady_state(circuit: Circuit,
     # currents in the circuit (for this
     # check the sources)
 
-    # Collect all capacitors and inductors
 
     # Create references for all inductor current history
-    # in i_hist
+    # in i_hist. Current and voltage histories are not
+    # known at this time yet.
+
 
     # Create pairs of nodes over all capacitors.
     # For every steady_state check the entire
@@ -440,7 +488,7 @@ def solve_transient_until_steady_state(circuit: Circuit,
     # arrays. Even for the ground node there is
     # such a voltage history, so no special case
     # for ground.
-    
+
 
     #     #
     return solve_transient_until(circuit=circuit,
