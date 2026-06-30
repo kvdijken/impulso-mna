@@ -365,7 +365,6 @@ def solve_transient(circuit: Circuit,
 
 
 def solve_transient_until_steady_state(circuit: Circuit,
-                    t_stop: float,
                     dt: float,
                     show_output: bool = False,
                     stats: Optional[Statistics] = None
@@ -430,14 +429,17 @@ def solve_transient_until_steady_state(circuit: Circuit,
         _len = len(_v_hist[circuit.ground_node]) # pyright: ignore[reportAttributeAccessIssue]
         history = np.zeros((_rows,_len)) # holder current AND voltage history
 
-        # Collect the capacitor voltages
+        # Collect the capacitor voltage histories
         for i, nodes in enumerate(_nodes):
-            v1 = np.array(_v_hist[nodes[1]])
-            v0 = np.array(_v_hist[nodes[0]])
+            v1 = np.array(_v_hist[nodes[1]]) # node 1 voltage history
+            v0 = np.array(_v_hist[nodes[0]]) # node 2 voltage history
             history[i] = v1 - v0 # pyright: ignore[reportOperatorIssue]
 
-        # TODO: Should have same number of rows as the number of capacitors and inductors combined
-#        x = np.array(_t[1],ndmin=2) # pyright: ignore[reportAttributeAccessIssue]
+        # Collect the inductor current histories
+        j = len(_capacitors)
+        _i_hist = transpose_dicts(ctx.current_history) # pyright: ignore[reportAttributeAccessIssue]
+        for i, ind in enumerate(_inductors):
+            history[i+j] = _i_hist[ind]
 
         return ss.steady_state(x=history)
 
