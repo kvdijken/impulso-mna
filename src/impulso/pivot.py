@@ -5,6 +5,7 @@ from typing import Dict, Hashable, Literal, Tuple, TypeVar
 
 import numpy as np
 from numpy.typing import NDArray
+from quantiphy import Quantity
 
 from .base import Node
 from .components.component import Component
@@ -360,4 +361,16 @@ def magify(data: Dict[K, List[_Any]] |
     if isinstance(data, dict):
         return {k: [abs(v) for v in lst] for k, lst in data.items()} # type: ignore
     return list(map(np.abs, data)) # type: ignore
+
+
+def title(x: List[Tuple[str, float, str]]) -> str:
+    '''
+    Generate a title string from a list of
+    tuples containing name, value, and unit.
+    '''
+    result = ''
+    for name, value, unit in x:
+        result += f'{name}={Quantity(value,unit).render(spacer="")}, '
+    return result[:-2]
+
 
