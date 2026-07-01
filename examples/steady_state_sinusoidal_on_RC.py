@@ -1,0 +1,38 @@
+import matplotlib.pyplot as plt
+import numpy as np
+
+from impulso import *
+
+plt.rcParams['axes.xmargin'] = 0
+
+_v = 1
+_r1 = 100
+_r2 = 1
+_f = 1000
+_c = 1e-3
+_vc = 10
+
+
+V = SinusoidalVoltageSource(amplitude=_v, frequency=_f, id='V')
+R1 = Resistor(resistance=_r1, id='R1')
+R2 = Resistor(resistance=_r2, id='R2')
+C = Capacitor(capacitance=_c, initial_voltage=_vc, id='C')
+
+circuit = Circuit()
+circuit.add(V, [0,1])
+circuit.add(R1, [1,0])
+circuit.add(R2, [1,2])
+circuit.add(C, [2,0])
+
+print(circuit)
+
+t, v, i = solve_transient_until_steady_state(circuit, dt=1e-5, show_output=True, tolerance=1e-5, window=1000, periodics_allowed=True)
+
+plt.plot(t,v[2],'k')
+plt.suptitle(title([('R', _r1, 'Ω'), ('V', _v, 'V'), ('frequency', _f, 'Hz')]))
+plt.title('Transient simulation until steady state detected')
+plt.xlabel('Time (s)')
+plt.ylabel(f'$V_R$ (V)')
+plt.grid()
+plt.show()
+

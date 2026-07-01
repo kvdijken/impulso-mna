@@ -126,9 +126,11 @@ class Solver_Transient(Solver_ACDC):
 
 
     def solve_initial_condition(self, *,
-                                show_output: bool = False
+                                show_output: bool = False,
+ stats: Optional[Statistics] = None
                                 ) -> Tuple[Voltages, Currents]:
         self._reset_cache()
+        self._stats = stats
         self.ctx = self._create_context(freq=0)
         self.ctx.analysis_type = Analysis.IC
         ic_voltages = {}
@@ -145,13 +147,14 @@ class Solver_Transient(Solver_ACDC):
         return ic_voltages, ic_currents
 
 
-    def solve_single_timestep(self) -> Tuple[Voltages, Currents]:
+    def solve_single_timestep(self, stats: Optional[Statistics] = None) -> Tuple[Voltages, Currents]:
         '''
         Solves the circuit for a single timestep ctx.t
 
         For use in a transient simulation, the initial condition
         stage has to be done already.
         '''
+        self._stats = stats
         self.ctx.t += self.ctx.dt
         voltages, currents = self._solve_mna(return_real=True)
         return voltages, currents
@@ -161,7 +164,8 @@ class Solver_Transient(Solver_ACDC):
                     cond_fn: Callable[[Context],bool],
                     show_output: bool = False,
                     dt: float,
-                    save_state: bool = False
+                    save_state: bool = False,
+                    stats: Optional[Statistics] = None
               ) -> Tuple[List[Time], List[Voltages], List[Currents]]:
         '''
         Keep solving successive timesteps until a condition is met.
@@ -176,70 +180,73 @@ class Solver_Transient(Solver_ACDC):
         The initial condition solve will be done by this method.
         '''
         self._show_output = show_output
-        ic_voltages, ic_currents = self.solve_initial_condition(show_output=show_output)
+        with Statistics(show=show_output,owner=stats) as _stats:
+            ic_voltages, ic_currents = self.solve_initial_condition(show_output=show_output, stats=_stats)
 
-        time_ = [0.]
-        voltages_ = [ic_voltages]
-        currents_ = [ic_currents]
+            time_ = [0.]
+            voltages_ = [ic_voltages]
+            currents_ = [ic_currents]
 
-        if show_output:
-            print("\nTransferring state from initial conditions.")
+            if show_output:
+                print("\nTransferring state from initial conditions.")
 
-        # Transfer state from Initial Conditions solve to the components,
-        # so that they can use this state during the transient solve
-        for comp in self.components:
-            comp.initialize_transient_state(self.ctx)
+            # Transfer state from Initial Conditions solve to the components,
+            # so that they can use this state during the transient solve
+            for comp in self.components:
+                comp.initialize_transient_state(self.ctx)
 
-        self._initialize()
-        if show_output:
-            print("\nStarting transient solve:")
+            self._initialize()
+            if show_output:
+                print("\nStarting transient solve:")
 
-        self.ctx.analysis_type = Analysis.TRANSIENT
-        self._node_administration()
-        self.ctx.t = 0.
-        self.ctx.dt = dt
+            self.ctx.analysis_type = Analysis.TRANSIENT
+            self._node_administration()
+            self.ctx.t = 0.
+            self.ctx.dt = dt
 
-        # Prepare history with the initial voltages for all nodes
-        # now at t=0
-        # voltage_history and current_history are of type List[Dict[K,Any]]
-        self.ctx.voltage_history = [ic_voltages.copy()] # pyright: ignore[reportAttributeAccessIssue]
-        self.ctx.current_history = [ic_currents.copy()] # pyright: ignore[reportAttributeAccessIssue]
+            # Prepare history with the initial voltages for all nodes
+            # now at t=0
+            # voltage_history and current_history are of type List[Dict[K,Any]]
+            self.ctx.voltage_history = [ic_voltages.copy()] # pyright: ignore[reportAttributeAccessIssue]
+            self.ctx.current_history = [ic_currents.copy()] # pyright: ignore[reportAttributeAccessIssue]
 
-        self._reset_cache() # clear cache after initial conditions have been set and solved for,
-                            # so that we don't accidentally use cached values from the IC solve
-                            # during the transient solve
+            self._reset_cache() # clear cache after initial conditions have been set and solved for,
+                                # so that we don't accidentally use cached values from the IC solve
+                                # during the transient solve
 
-        # TODO: solve end condition for progress report
-        with ProgressReporter(self.ctx, total=1) as progress:
-            try:
-                while not cond_fn(self.ctx):
-                    v, i = self.solve_single_timestep()
-                    time_.append(self.ctx.t)
-                    voltages_.append(v)
-                    currents_.append(i)
+            # TODO: solve end condition for progress report
+            with ProgressReporter(self.ctx, total=1) as progress:
+                try:
+                    while not cond_fn(self.ctx):
+                        v, i = self.solve_single_timestep(stats=_stats)
+                        time_.append(self.ctx.t)
+                        voltages_.append(v)
+                        currents_.append(i)
+                        if show_output:
+                            progress.update(self.ctx.t)
+                        self.ctx.voltage_history.append(v.copy()) # pyright: ignore[reportAttributeAccessIssue]
+                        self.ctx.current_history.append(i.copy()) # pyright: ignore[reportAttributeAccessIssue]
+                        for comp in self.components:
+                            comp.update_state(self.ctx)
+                    if save_state:
+                        # Save the current solution for the next transient simulation
+                        # as a new initial for all components (which carry state).
+                        for comp in self.components:
+                            comp.initial_state_from_solution(self.ctx)
+                except np.linalg.LinAlgError as e:
+                    # Catch linear algebra errors that may occur during
+                    # the solve_mna calls, which may be due to numerical
+                    # issues or due to the circuit becoming unsolvable at
+                    # some point during the transient simulation. In this
+                    # case, we print an error message and return the
+                    # results up until the point where the error occurred.
                     if show_output:
-                        progress.update(self.ctx.t)
-                    self.ctx.voltage_history.append(v.copy()) # pyright: ignore[reportAttributeAccessIssue]
-                    self.ctx.current_history.append(i.copy()) # pyright: ignore[reportAttributeAccessIssue]
-                    for comp in self.components:
-                        comp.update_state(self.ctx)
-                if save_state:
-                    # Save the current solution for the next transient simulation
-                    # as a new initial for all components (which carry state).
-                    for comp in self.components:
-                        comp.initial_state_from_solution(self.ctx)
-            except np.linalg.LinAlgError as e:
-                # Catch linear algebra errors that may occur during
-                # the solve_mna calls, which may be due to numerical
-                # issues or due to the circuit becoming unsolvable at
-                # some point during the transient simulation. In this
-                # case, we print an error message and return the
-                # results up until the point where the error occurred.
-                if show_output:
-                    print(f"Linear algebra error at time {self.ctx.t}: {e}")
-                time_ = time_[:len(self.ctx.voltage_history)] # pyright: ignore[reportAttributeAccessIssue]
+                        print(f"Linear algebra error at time {self.ctx.t}: {e}")
+                    time_ = time_[:len(self.ctx.voltage_history)] # pyright: ignore[reportAttributeAccessIssue]
 
         return time_, voltages_, currents_
+
+
 
 
 def solve_transient_until(circuit: Circuit,
@@ -254,8 +261,8 @@ def solve_transient_until(circuit: Circuit,
                                        List[Current]     # current over time
                                   ]]:
     solver = Solver_Transient(circuit, dt=dt)
-    with Statistics(show_output,stats) as _stats:
-        _t, _v, _c = solver.solve_until(cond_fn=cond_fn, show_output=show_output,dt=dt)
+    with Statistics(show=show_output,owner=stats) as _stats:
+        _t, _v, _c = solver.solve_until(cond_fn=cond_fn, show_output=show_output,dt=dt,stats=_stats)
         _v = transpose_dicts(_v)
         _c = transpose_dicts(_c)
     return np.array(_t), _v, _c
@@ -286,24 +293,24 @@ def solve_transient(circuit: Circuit,
 
 
 def solve_transient_until_steady_state(circuit: Circuit,
-                    dt: float,
-                    show_output: bool = False,
-                    stats: Optional[Statistics] = None
-                    ) -> Tuple[NDArray,          # time
-                               Dict[Node,            # node
-                                    List[float]],   # voltage over time
-                               Dict[str|Component, # component
-                                    List[Current]     # current over time
-                               ]]:
-
-    _allow_periodic: bool # Oscillations around DC value allowed in steady state
-    _tolerance: float
+                                       dt: float,
+                                       *,
+                                       show_output: bool = False,
+                                       stats: Optional[Statistics] = None,
+                                       periodics_allowed: bool = False,
+                                       window: int = 100,
+                                       tolerance: float = 1e-4
+                                       ) -> Tuple[NDArray,          # time
+                                               Dict[Node,            # node
+                                                       List[float]],   # voltage over time
+                                               Dict[str|Component, # component
+                                                       List[Current]     # current over time
+                                               ]]:
 
     # Specific for periodics allowed:
-    _window: int # length of sample window
     _frequency: float # detected frequency
 
-    ss: SteadyState
+    _ss: SteadyState
     _first: bool = True
     _capacitors: List[Capacitor]
     _inductors: List[Inductor]
@@ -312,9 +319,12 @@ def solve_transient_until_steady_state(circuit: Circuit,
     _current_history: List[int] # augmented index for the inductors
 
     def initialise(ctx: Context) -> None:
-        nonlocal ss, _capacitors, _inductors, _rows, _nodes, _current_history
+        nonlocal _ss, _capacitors, _inductors, _rows, _nodes, _current_history
 
-        ss = DCSteadyState()
+        if periodics_allowed:
+            _ss = SteadyStateWithPeriodics(tol=tolerance, window=window)
+        else:
+            _ss = DCSteadyState(tol=tolerance, window=window)
 
         # Collect all capacitors and inductors
         _capacitors = circuit.all_of_type(Capacitor) # pyright: ignore
@@ -336,11 +346,13 @@ def solve_transient_until_steady_state(circuit: Circuit,
             _nodes.append((i,j))
 
         _rows = len(_inductors) + len(_capacitors)
+        if _rows == 0:
+            raise ValueError("No capacitors or inductors found in the circuit. Steady state detection requires at least one capacitor or inductor.")
 
 
 
     def steady_state(ctx: Context) -> bool:
-        nonlocal _first, ss, _rows
+        nonlocal _first, _ss, _rows
         if _first:
             initialise(ctx)
             _first = False
@@ -362,7 +374,7 @@ def solve_transient_until_steady_state(circuit: Circuit,
         for i, ind in enumerate(_inductors):
             history[i+j] = _i_hist[ind]
 
-        return ss.steady_state(x=history)
+        return _ss.steady_state(x=history)
 
     if show_output:
         print("Starting transient solve until steady state detected:")
