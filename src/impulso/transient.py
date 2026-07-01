@@ -308,7 +308,7 @@ class Solver_Transient(Solver_ACDC):
                             comp.update_state(self.ctx)
                     if save_state:
                         # Save the current solution for the next transient simulation
-                        # as a new initial for all components (which carry state).
+                        # as a new initial for all components which carry state.
                         for comp in self.components:
                             comp.initial_state_from_solution(self.ctx)
                 except np.linalg.LinAlgError as e:
@@ -519,13 +519,3 @@ def _solve_transient(circuit: Circuit,
         _c = transpose_dicts(_c)
     return time, _v, _c # type: ignore
 
-
-def save_state(circuit: Circuit,
-               ctx: Context
-               ) -> None:
-    '''
-    Save solution to initial conditions for next
-    transient simulation.
-    '''
-    for comp in circuit.components:
-        comp.initial_state_from_solution(ctx)

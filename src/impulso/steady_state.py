@@ -20,7 +20,7 @@ class DCSteadyState(SteadyState):
 
     def __init__(self, *,
                  window: int = 100,
-                 tol: float = 1e-6):
+                 tol: float = 1e-4):
         self._window = window
         self._tol = tol
 
