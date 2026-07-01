@@ -5,6 +5,9 @@ import matplotlib.pyplot as plt
 
 from impulso import Circuit, Resistor, Inductor, MutualInductance, SinusoidalVoltageSource, solve_transient
 
+plt.rcParams['axes.xmargin'] = 0
+
+
 # Create the circuit
 circuit = Circuit()
 Rs = Resistor(resistance=1, id='Rs')

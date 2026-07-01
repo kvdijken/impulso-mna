@@ -14,7 +14,7 @@ circuit.add(R, [1,0])
 
 print(circuit)
 
-t, v, i = solve_transient_until_steady_state(circuit, dt=1e-3, show_output=False)
+t, v, i = solve_transient_until_steady_state(circuit, dt=1e-3, show_output=True)
 
 plt.plot(t,v[1],'k')
 plt.suptitle('R=100Ω, C=1mF, initial voltage=1V')

@@ -242,7 +242,7 @@ class Solver_Transient(Solver_ACDC):
         return time_, voltages_, currents_
 
 
-    def solve(self,
+    def __solve(self,
               t_stop: float,
               dt: float,
               save_state: bool = False,
@@ -358,6 +358,8 @@ def solve_transient(circuit: Circuit,
     def endoftime(ctx: Context) -> bool:
         return ctx.t + dt > t_stop
 
+    if show_output:
+        print(f"Starting transient solve until t={t_stop}s:")
     return solve_transient_until(circuit=circuit,
                                  dt=dt,
                                  cond_fn=endoftime,
@@ -444,56 +446,8 @@ def solve_transient_until_steady_state(circuit: Circuit,
 
         return ss.steady_state(x=history)
 
-    # We define steady state as the situation
-    # in which voltages over capacitors and
-    # currents through inductors do not change
-    # anymore over time. Oscillations in these
-    # values are allowed however (if _allow_periodic==True).
-
-    # If there are no capacitors nor
-    # inductors, steady state is reached after
-    # the initial conditioning phase.
-
-    # Note that damped oscillations may oscillate
-    # around a fixed DC value. Taking the
-    # average AC value over a period will
-    # always give the DC value, even though
-    # the circuit may not be considered
-    # in steady state yet.
-
-    # Idea: compare oscillation amplitudes
-    # to DC value.
-
-    # Idea: check ratio of signal amplitude
-    # to its mean value over the time window.
-    # This may be problematic  for damped
-    # oscillations around a DC value of 0.
-    # Or maybe compare it to the order of
-    # magnitude for other voltages and
-    # currents in the circuit (for this
-    # check the sources)
-
-
-    # Create references for all inductor current history
-    # in i_hist. Current and voltage histories are not
-    # known at this time yet.
-
-
-    # Create pairs of nodes over all capacitors.
-    # For every steady_state check the entire
-    # capacitor history for every capacitor
-    # needs to be recalculated because at this
-    # level in the call hierarchy we ar enot sure
-    # at which moment the steady_state function
-    # will be called to add to a history list.
-    # This can be easy, because after transpose_dict
-    # we can subtract the two appropriate voltage_history
-    # arrays. Even for the ground node there is
-    # such a voltage history, so no special case
-    # for ground.
-
-
-    #     #
+    if show_output:
+        print("Starting transient solve until steady state detected:")
     return solve_transient_until(circuit=circuit,
                                  dt=dt,
                                  cond_fn=steady_state,
@@ -514,7 +468,7 @@ def _solve_transient(circuit: Circuit,
                                ]]:
     solver = Solver_Transient(circuit, dt=dt)
     with Statistics(show_output,stats) as _stats:
-        time, _v, _c = solver.solve(t_stop, dt, show_output=show_output, stats=_stats, save_state=True)
+        time, _v, _c = solver.__solve(t_stop, dt, show_output=show_output, stats=_stats, save_state=True)
         _v = transpose_dicts(_v)
         _c = transpose_dicts(_c)
     return time, _v, _c # type: ignore
