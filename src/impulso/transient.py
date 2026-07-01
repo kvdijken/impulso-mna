@@ -26,7 +26,7 @@ import time
 class ProgressReporter:
     def __init__(self, ctx, total: float | None = None, delay: float = 0):
         self.ctx = ctx
-        self.total = total  # e.g. t_stop for transient, None for DC/AC
+        self.total = total  # e.g. t_stop for transient, None for DC/AC/Transient until cond_fn
         self.delay = delay
 
         self._t0 = time.perf_counter()
@@ -242,88 +242,6 @@ class Solver_Transient(Solver_ACDC):
         return time_, voltages_, currents_
 
 
-    def __solve(self,
-              t_stop: float,
-              dt: float,
-              save_state: bool = False,
-              show_output: bool = False,
-              stats: Optional[Statistics] = None # if not None, this function will not own the stats and not print them
-              ) -> Tuple[np.ndarray, List[Voltages], List[Currents]]:
-        '''              ^time       ^node voltages  ^component currents
-        '''
-        self._show_output = show_output
-        with Statistics(show_output,stats) as self._stats:
-            self._reset_cache()
-
-            self.ctx = self._create_context(freq=None) # create context with transient analysis type
-            # Create time series
-            times = np.arange(0, t_stop + dt / 2, dt)
-
-            # Initial conditions
-            self.ctx.analysis_type = Analysis.IC
-            if show_output:
-                print("\nSolving for initial conditions:")
-            self._node_administration()
-            for comp in self.components:
-                comp.init_state()
-            self.ctx.t = 0
-            voltage, current = self._solve_mna(return_real=True)
-
-            if show_output:
-                print("\nTransferring state from initial conditions.")
-            # Transfer state from Initicial Conditions solve to the components,
-            # so that they can use this state during the transient solve
-            for comp in self.components:
-                comp.initialize_transient_state(self.ctx)
-
-            self._initialize()
-            if show_output:
-                print("\nStarting transient solve:")
-            self.ctx.analysis_type = Analysis.TRANSIENT
-            self._node_administration()
-            self.ctx.t = times[0]
-            self.ctx.dt = dt
-
-            # Prepare history with the initial voltages for all nodes
-            # now at t=0
-            self.ctx.voltage_history = [voltage.copy()] # pyright: ignore[reportAttributeAccessIssue]
-            self.ctx.current_history = [current.copy()] # pyright: ignore[reportAttributeAccessIssue]
-
-            self._reset_cache() # clear cache after initial conditions have been set and solved for,
-                                # so that we don't accidentally use cached values from the IC solve
-                                # during the transient solve
-
-            with ProgressReporter(self.ctx, total=t_stop) as progress:
-                try:
-                    for t in times[1:]:
-                        self.ctx.t = t
-                        voltage, current = self._solve_mna(return_real=True)
-                        if show_output:
-                            progress.update(t)
-                        if os.environ.get("IMPULSO_DEBUG", '0') == '1':
-                            print(f"Time: {t} s\n")
-                        self.ctx.voltage_history.append(voltage.copy()) # pyright: ignore[reportAttributeAccessIssue]
-                        self.ctx.current_history.append(current.copy()) # pyright: ignore[reportAttributeAccessIssue]
-                        for comp in self.components:
-                            comp.update_state(self.ctx)
-                    if save_state:
-                        # Save the current solution for the next transient simulation
-                        # as a new initial for all components which carry state.
-                        for comp in self.components:
-                            comp.initial_state_from_solution(self.ctx)
-                except np.linalg.LinAlgError as e:
-                    # Catch linear algebra errors that may occur during
-                    # the solve_mna calls, which may be due to numerical
-                    # issues or due to the circuit becoming unsolvable at
-                    # some point during the transient simulation. In this
-                    # case, we print an error message and return the
-                    # results up until the point where the error occurred.
-                    if show_output:
-                        print(f"Linear algebra error at time {self.ctx.t}: {e}")
-                    times = times[:len(self.ctx.voltage_history)] # pyright: ignore[reportAttributeAccessIssue]
-        return times, self.ctx.voltage_history, self.ctx.current_history # pyright: ignore[reportReturnType, reportAttributeAccessIssue]
-
-
 def solve_transient_until(circuit: Circuit,
                           dt: float,
                           cond_fn: Callable,
@@ -454,22 +372,4 @@ def solve_transient_until_steady_state(circuit: Circuit,
                                  show_output=show_output,
                                  stats=stats)
 
-
-def _solve_transient(circuit: Circuit,
-                    t_stop: float,
-                    dt: float,
-                    show_output: bool = False,
-                    stats: Optional[Statistics] = None
-                    ) -> Tuple[NDArray,          # time
-                               Dict[Node,            # node
-                                    List[float]],   # voltage over time
-                               Dict[str|Component, # component
-                                    List[float]     # current over time
-                               ]]:
-    solver = Solver_Transient(circuit, dt=dt)
-    with Statistics(show_output,stats) as _stats:
-        time, _v, _c = solver.__solve(t_stop, dt, show_output=show_output, stats=_stats, save_state=True)
-        _v = transpose_dicts(_v)
-        _c = transpose_dicts(_c)
-    return time, _v, _c # type: ignore
 

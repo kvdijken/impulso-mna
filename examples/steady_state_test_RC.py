@@ -5,8 +5,12 @@ from impulso import *
 
 plt.rcParams['axes.xmargin'] = 0
 
-R = Resistor(resistance=100, id='R')
-C = Capacitor(capacitance=1e-3, initial_voltage=1, id='C')
+_c = 1e-3
+_r = 100
+_v = 1
+
+R = Resistor(resistance=_r, id='R')
+C = Capacitor(capacitance=_c, initial_voltage=_v, id='C')
 
 circuit = Circuit()
 circuit.add(C, [0,1])
@@ -17,7 +21,8 @@ print(circuit)
 t, v, i = solve_transient_until_steady_state(circuit, dt=1e-3, show_output=True)
 
 plt.plot(t,v[1],'k')
-plt.suptitle('R=100Ω, C=1mF, initial voltage=1V')
+title = title([('R', _r, 'Ω'), ('C', _c, 'F'), ('capacitor initial voltage', _v, 'V')])
+plt.suptitle(title)
 plt.title('Transient simulation until steady state detected')
 plt.xlabel('Time (s)')
 plt.ylabel(f'$V_c$ (V)')
