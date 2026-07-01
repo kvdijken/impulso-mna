@@ -161,6 +161,7 @@ class Solver_Transient(Solver_ACDC):
                     cond_fn: Callable[[Context],bool],
                     show_output: bool = False,
                     dt: float,
+                    save_state: bool = False
               ) -> Tuple[List[Time], List[Voltages], List[Currents]]:
         '''
         Keep solving successive timesteps until a condition is met.

@@ -111,11 +111,6 @@ class InductorGroup(StampingHelper):
                 k = ctx.augm_query_fn(ind)
                 ctx.z[k] -= i
                 ctx.Y[k,k] = 1
-#                p, q = ctx.idx_query_fn(ind)
-#                if p is not None:
-#                    ctx.z[p] -= i # amps
-#                if q is not None:
-#                    ctx.z[q] += i # amps
             else:
                 # No initial condition specified.
                 # Treat as DC analysis.
