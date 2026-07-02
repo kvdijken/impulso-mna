@@ -29,7 +29,7 @@ print(circuit)
 t, v, i = solve_transient_until_steady_state(circuit, dt=1e-5, show_output=True, tolerance=1e-5, window=1000, periodics_allowed=True)
 
 plt.plot(t,v[2],'k')
-plt.suptitle(title([('R', _r1, 'Ω'), ('V', _v, 'V'), ('frequency', _f, 'Hz')]))
+plt.suptitle(title([('R', _r1, 'Ω'), ('C', _c, 'F'), ('V', _v, 'V'), ('frequency', _f, 'Hz')]))
 plt.title('Transient simulation until steady state detected')
 plt.xlabel('Time (s)')
 plt.ylabel(f'$V_R$ (V)')

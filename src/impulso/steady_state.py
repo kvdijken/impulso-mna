@@ -1,17 +1,38 @@
 # Implements steady state detector
 
+from dataclasses import dataclass
+from statistics import correlation
 from typing import Protocol, Tuple
 import numpy as np
 from numpy.typing import NDArray
 from scipy.signal import correlate, correlation_lags, find_peaks
 
+from .components.component import Context
+
 
 type Signal = NDArray[np.float64] # Only 2D allowed
 
 
+@dataclass
+class SteadyStateResult:
+    window: int # samples
+    steady: bool # reached steady state or not
+    simulation_time: float # seconds
+    signals: int # number of signals (components) in the steady-state detection
+
+    # Only relevant in case of steady state
+    relative_error: float | str = "N\\A"
+
+    # For periodic signals only
+    correlation: float | str = "N\\A"
+    estimated_period: float | str = "N\\A" # in seconds, not samples
+    periods_checked: int | str = "N\\A" # number of periods checked
+
+
+
 class SteadyState(Protocol):
 
-    def steady_state(self, x: Signal) -> bool:
+    def steady_state(self, x: Signal, ctx: Context) -> SteadyStateResult:
         # first dimension is component
         # second dimension is time
         ...
@@ -25,19 +46,26 @@ class DCSteadyState(SteadyState):
         self._window = window
         self._tol = tol
 
-    def steady_state(self, x: Signal) -> bool:
+    def steady_state(self, x: Signal, ctx: Context) -> SteadyStateResult:
         if x.ndim != 2:
             raise ValueError("Expected a 2D array")
+
+        result = SteadyStateResult(window=self._window,
+                                   steady=False,
+                                   simulation_time=ctx.t,
+                                   signals=x.shape[0])
 
         # Check if there is sufficient data
         # second dimension is time
         if x.shape[1] < self._window:
             # Insufficient data
-            return False
+            return result
 
         tail = x[:,-self._window:]
         std = np.std(tail,axis=1)
-        return np.all(std < self._tol) # pyright: ignore
+        result.steady = np.all(std < self._tol) # pyright: ignore
+        result.relative_error = np.max(std) # TODO: Is this correct?
+        return result
 
 
 
@@ -50,7 +78,7 @@ class SteadyStateWithPeriodics(SteadyState):
         self._window = window
         self._tol = tol
 
-    def _determine_period(self, x: Signal) -> int:
+    def _determine_period(self, x: Signal) -> Tuple[int, float]:
         # Determine the period of the signal using autocorrelation
         # side-effect: x will be changed!
 
@@ -62,60 +90,81 @@ class SteadyStateWithPeriodics(SteadyState):
         # periodic structure.
         x -= np.mean(x)
 
-        # Compute the autocorrelation
-        correlation = correlate(x,x)
+        corr = np.zeros(2*len(x[0])-1)
+
+        # Calculate the autocorrelation for each relevant signal (each row of x)
+        # and sum them up to get a combined autocorrelation
+        for i in range(x.shape[0]):
+            # Normalize the signal to have unit variance to avoid scaling issues
+            y = x[i]
+            y /= np.std(y) if np.std(y) != 0 else 1
+            # Add the autocorrelation of the current signal to the combined
+            # autocorrelation
+            c = correlate(y, y, mode='full')
+            corr += c
+
         lags = correlation_lags(self._window, self._window)
 
         # Keep only positive lags
         mask = lags > 0
-        correlation_pos = correlation[mask]
+        corr_pos = corr[mask]
         lags_pos = lags[mask]
 
         # Find peaks
-        peaks, _ = find_peaks(correlation_pos)
+        peaks, _ = find_peaks(corr_pos)
 
         # Noise in the signal may cause peaks as well.
         # Find the larrgest non-zero peak, that will
         # give us the period
-        best_peak = peaks[np.argmax(correlation_pos[peaks])]
+        best_peak = peaks[np.argmax(corr_pos[peaks])]
         period_samples = lags_pos[best_peak]
 
         # First peak corresponds to one period
         period_samples = lags_pos[peaks[0]]
 
-        return period_samples
+        # Calculate the correlation at the detected period
+        correlation = corr_pos[best_peak] / np.max(corr_pos)
 
-# CoPilot suggestion:
-#        autocorr = np.correlate(x[0], x[0], mode='full')
-#        autocorr = autocorr[autocorr.size // 2:]
-         # Find the first peak in the autocorrelation
-#        peaks = np.where((autocorr[1:-1] > autocorr[:-2]) & (autocorr[1:-1] > autocorr[2:]))[0] + 1
-#        if len(peaks) == 0:
-#            return 0  # No period found
-#        return peaks[0]  # Return the first peak as the period
+        return period_samples, correlation
 
 
-    def steady_state(self, x: Signal) -> bool:
+
+    def steady_state(self, x: Signal, ctx: Context) -> SteadyStateResult:
         if x.ndim != 2:
             raise ValueError("Expected a 2D array")
+
+        result = SteadyStateResult(window=self._window,
+                                   steady=False,
+                                   simulation_time=ctx.t,
+                                   signals=x.shape[0])
 
         # Check if there is sufficient data
         # second dimension is time
         if x.shape[1] < self._window:
             # Insufficient data
-            return False
+            result.steady = False
+            return result
 
         # Get the data to test for steady state
         tail = x[:,-self._window:]
 
         # Try to determine the period of the signal
-        period = self._determine_period(tail)
+        period, correlation = self._determine_period(tail)
 
         if period == 0:
             # No period found, treat as DC
             print("No period found, treating as DC")
             std = np.std(tail,axis=1)
-            return np.all(std < self._tol) # pyright: ignore
+            result.steady = np.all(std < self._tol) # pyright: ignore
+            result.relative_error = np.max(std)
+            return result
+        elif period > self._window // 2:
+            # Period is too long, treat as DC
+            print(f"Period {period} is too long, treating as DC")
+            std = np.std(tail,axis=1)
+            result.steady = np.all(std < self._tol) # pyright: ignore
+            result.relative_error = np.max(std)
+            return result
         else:
             # Compare the last period with the previous period
             # If the difference is below tolerance, we are in
@@ -125,6 +174,11 @@ class SteadyStateWithPeriodics(SteadyState):
             prev_period = tail[:,-2*period:-period]
             diff = np.abs(last_period - prev_period)
             print(f"Max difference between last two periods: {np.max(diff)}")
-            return np.all(diff < self._tol) # type: ignore
+            result.steady = np.all(diff < self._tol) # pyright: ignore
+            result.relative_error = np.max(diff)
+            result.estimated_period = period * ctx.dt
+            result.periods_checked = 2
+            result.correlation = correlation
+            return result
 
 

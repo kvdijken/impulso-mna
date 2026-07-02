@@ -374,7 +374,10 @@ def solve_transient_until_steady_state(circuit: Circuit,
         for i, ind in enumerate(_inductors):
             history[i+j] = _i_hist[ind]
 
-        return _ss.steady_state(x=history)
+        steady = _ss.steady_state(x=history, ctx=ctx)
+        if steady and show_output:
+            print(steady)
+        return steady.steady
 
     if show_output:
         print("Starting transient solve until steady state detected:")
