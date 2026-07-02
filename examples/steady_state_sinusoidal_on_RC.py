@@ -8,7 +8,7 @@ plt.rcParams['axes.xmargin'] = 0
 _v = 1
 _r1 = 100
 _r2 = 1
-_f = 1000
+_f = 1001
 _c = 1e-3
 _vc = 10
 
@@ -22,11 +22,16 @@ circuit = Circuit()
 circuit.add(V, [0,1])
 circuit.add(R1, [1,0])
 circuit.add(R2, [1,2])
-circuit.add(C, [2,0])
+circuit.add(C, [0,2])
 
 print(circuit)
 
-t, v, i = solve_transient_until_steady_state(circuit, dt=1e-5, show_output=True, tolerance=1e-5, window=1000, periodics_allowed=True)
+t, v, i = solve_transient_until_steady_state(circuit,
+                                             dt=1e-5,
+                                             show_output=True,
+                                             tolerance=1e-3,
+                                             window=1000,
+                                             periodics_allowed=True)
 
 plt.plot(t,v[2],'k')
 plt.suptitle(title([('R', _r1, 'Ω'), ('C', _c, 'F'), ('V', _v, 'V'), ('frequency', _f, 'Hz')]))

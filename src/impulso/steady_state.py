@@ -7,6 +7,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.signal import correlate, correlation_lags, find_peaks
 
+from quantiphy import Quantity
+
 from .components.component import Context
 
 
@@ -27,6 +29,21 @@ class SteadyStateResult:
     correlation: float | str = "N\\A"
     estimated_period: float | str = "N\\A" # in seconds, not samples
     periods_checked: int | str = "N\\A" # number of periods checked
+
+    def __str__(self) -> str:
+        s = f"Steady state detection result:\n"
+        s += f"  Steady state reached: {self.steady}\n"
+        s += f"  Simulation time: {Quantity(self.simulation_time,'s').render()}\n"
+        s += f"  Signals checked: {self.signals}\n"
+        s += f"  Window size: {self.window} samples\n"
+        s += f"  Relative error: {self.relative_error}\n"
+        if self.estimated_period != "N\\A":
+            s += f"  Estimated period: {Quantity(self.estimated_period,'s').render()}\n"
+            f = 1/self.estimated_period # type: ignore
+            s += f"  Estimated frequency: {Quantity(f,'Hz').render()}\n"
+            s += f"  Correlation at estimated period: {self.correlation:.6f}\n"
+            s += f"  Periods checked: {self.periods_checked}\n"
+        return s
 
 
 
@@ -153,14 +170,12 @@ class SteadyStateWithPeriodics(SteadyState):
 
         if period == 0:
             # No period found, treat as DC
-            print("No period found, treating as DC")
             std = np.std(tail,axis=1)
             result.steady = np.all(std < self._tol) # pyright: ignore
             result.relative_error = np.max(std)
             return result
         elif period > self._window // 2:
             # Period is too long, treat as DC
-            print(f"Period {period} is too long, treating as DC")
             std = np.std(tail,axis=1)
             result.steady = np.all(std < self._tol) # pyright: ignore
             result.relative_error = np.max(std)
@@ -169,11 +184,9 @@ class SteadyStateWithPeriodics(SteadyState):
             # Compare the last period with the previous period
             # If the difference is below tolerance, we are in
             # steady state
-            print(f"Period found: {period} samples")
             last_period = tail[:,-period:]
             prev_period = tail[:,-2*period:-period]
             diff = np.abs(last_period - prev_period)
-            print(f"Max difference between last two periods: {np.max(diff)}")
             result.steady = np.all(diff < self._tol) # pyright: ignore
             result.relative_error = np.max(diff)
             result.estimated_period = period * ctx.dt

@@ -57,13 +57,13 @@ class Statistics():
     def print(self):
         # Can also print data when it is not the owner.
         print("\nStatistics:")
-        print(f"Linear system solves: {self._owner.solves}")
-        print(f"Additional solves due to non-convergence {self._owner.additional_solves}")
-        print(f"Max additional solves due to non-convergence {self._owner.max_resolves}")
-        print(f"Failed to converge {self._owner.not_converged}")
-        print(f"Singular matrices: {self._owner.singulars}")
-        print(f"DC analyses: {self._owner.dc_analysis}")
-        print(f"AC analyses: {self._owner.ac_analysis}")
+        print(f"  Linear system solves: {self._owner.solves}")
+        print(f"  Additional solves due to non-convergence {self._owner.additional_solves}")
+        print(f"  Max additional solves due to non-convergence {self._owner.max_resolves}")
+        print(f"  Failed to converge {self._owner.not_converged}")
+        print(f"  Singular matrices: {self._owner.singulars}")
+        print(f"  DC analyses: {self._owner.dc_analysis}")
+        print(f"  AC analyses: {self._owner.ac_analysis}")
 
     def __enter__(self):
         return self._owner
