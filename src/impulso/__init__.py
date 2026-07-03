@@ -15,9 +15,8 @@ from .components.inductor import Inductor, MutualInductance
 from .components.opamp import Opamp
 from .components.resistor import Resistor
 from .helperregistry import registry, StampingHelper, Factory
-from .helpers import print_function_parameters
+from .helpers import print_function_parameters, profile
 from .pivot import *
-from .profiler import profile
 from .sources.pulsevoltagesource import PulseVoltageSource
 from .sources.sinusoidalcurrentsource import SinusoidalCurrentSource
 from .sources.sinusoidalvoltagesource import SinusoidalVoltageSource

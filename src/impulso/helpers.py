@@ -1,4 +1,6 @@
 import inspect
+import cProfile, pstats, io
+
 
 
 def print_function_parameters(stack_depth: int = 1) -> None:
@@ -33,3 +35,16 @@ def print_function_parameters(stack_depth: int = 1) -> None:
         del frame
 
 
+
+def profile(fn):
+    def inner(*args, **kwargs):
+        pr = cProfile.Profile()
+        pr.enable()
+        result = fn(*args, **kwargs)
+        pr.disable()
+        s = io.StringIO()
+        ps = pstats.Stats(pr, stream=s).sort_stats('cumulative')
+        ps.print_stats(25)
+        print(s.getvalue())
+        return result
+    return inner
