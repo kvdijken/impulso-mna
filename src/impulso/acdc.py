@@ -186,12 +186,12 @@ class Solver_ACDC():
         # TODO: Better to separate its purpose from the printing.
         if (self.ctx.analysis_type != self._prev_analysis_type) and self.show_output():
             self._prev_analysis_type = self.ctx.analysis_type
-            print(f"Node administration complete.")
-            print(f"Ground node: {self.ground_node}")
-            print(f"Components: {len(self.components)}")
-            print(f"Non-linear components: {self.number_of_non_linear_components()}")
-            print(f"Nodes (excluding ground): {len(self.node_index)}")
-            print(f"Size of MNA matrix: {self.N}")
+            print(f"Node administration complete:")
+            print(f"  Ground node: {self.ground_node}")
+            print(f"  Components: {len(self.components)}")
+            print(f"  Non-linear components: {self.number_of_non_linear_components()}")
+            print(f"  Nodes (excluding ground): {len(self.node_index)}")
+            print(f"  Size of MNA matrix: {self.N}")
 
 
     def number_of_non_linear_components(self):
