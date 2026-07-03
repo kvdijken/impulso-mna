@@ -59,7 +59,7 @@ class DCSteadyState(SteadyState):
 
     def __init__(self, *,
                  window: int = 100,
-                 tol: float = 1e-4):
+                 tol: float = 1e-2):
         self._window = window
         self._tol = tol
 
@@ -91,11 +91,17 @@ class SteadyStateWithPeriodics(SteadyState):
 
     def __init__(self, *,
                  window: int = 100,
-                 tol: float = 1e-4):
+                 tol: float = 1e-2):
         self._window = window
         self._tol = tol
 
     def _determine_period(self, x: Signal) -> Tuple[int, float]:
+        '''
+        Determine the period of the signal using autocorrelation.
+        Returns the period in samples and the correlation at that period.
+        If no period is found, returns (0, 0.0).
+        '''
+
         # Determine the period of the signal using autocorrelation
         # side-effect: x will be changed!
 
@@ -130,6 +136,10 @@ class SteadyStateWithPeriodics(SteadyState):
         # Find peaks
         peaks, _ = find_peaks(corr_pos)
 
+        if peaks.size == 0:
+            # No peaks found, treat as DC
+            return 0, 0.0
+
         # Noise in the signal may cause peaks as well.
         # Find the larrgest non-zero peak, that will
         # give us the period
@@ -142,7 +152,7 @@ class SteadyStateWithPeriodics(SteadyState):
         # Calculate the correlation at the detected period
         correlation = corr_pos[best_peak] / np.max(corr_pos)
 
-        return period_samples, correlation
+        return period_samples, correlation # type: ignore
 
 
 
@@ -166,7 +176,7 @@ class SteadyStateWithPeriodics(SteadyState):
         tail = x[:,-self._window:]
 
         # Try to determine the period of the signal
-        period, correlation = self._determine_period(tail)
+        period, correlation = self._determine_period(tail) # period is in samples, not seconds
 
         if period == 0:
             # No period found, treat as DC

@@ -8,7 +8,7 @@ plt.rcParams['axes.xmargin'] = 0
 _v = 1
 _r1 = 100
 _r2 = 1
-_f = 1001
+_f = 1234
 _c = 1e-3
 _vc = 10
 
@@ -29,8 +29,8 @@ print(circuit)
 t, v, i = solve_transient_until_steady_state(circuit,
                                              dt=1e-5,
                                              show_output=True,
-                                             tolerance=1e-3,
-                                             window=1000,
+                                             tolerance=1e-2,
+                                             window_time = 2.5/_f,  # 2.5 periods of the input signal
                                              periodics_allowed=True)
 
 plt.plot(t,v[2],'k')

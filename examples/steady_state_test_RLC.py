@@ -27,7 +27,11 @@ circuit.add(L, [2,0])
 
 print(circuit)
 
-t, v, i = solve_transient_until_steady_state(circuit, dt=5e-6, show_output=True, tolerance=1e-3)
+t, v, i = solve_transient_until_steady_state(circuit,
+                                             dt=5e-6,
+                                             show_output=True,
+                                             tolerance=1e-3,
+                                             window=100)
 
 plt.plot(t,v[1],'k')
 plt.suptitle(title([('R', _r, 'Ω'), ('C', _c, 'F'), ('L', _l, 'H'), ('capacitor initial voltage', _v, 'V')]))

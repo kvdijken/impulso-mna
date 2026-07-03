@@ -14,6 +14,7 @@ from .sources.source import *
 from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents, Time, Current
 from .circuit import Circuit
 from .pivot import transpose_dicts
+from .helpers import print_function_parameters
 from .steady_state import SteadyState, DCSteadyState, SteadyStateWithPeriodics
 
 
@@ -22,6 +23,7 @@ import time
 
 import sys
 import time
+
 
 class ProgressReporter:
     def __init__(self, ctx, total: float | None = None, delay: float = 0):
@@ -298,7 +300,9 @@ def solve_transient_until_steady_state(circuit: Circuit,
                                        show_output: bool = False,
                                        stats: Optional[Statistics] = None,
                                        periodics_allowed: bool = False,
-                                       window: int = 100,
+                                       window: Optional[int] = None, # number of timesteps to consider for steady state detection
+                                       window_time: Optional[float] = None, # time (in seconds)to consider for steady state detection (use either window or window_time, not both)
+                                       after: float = 0, # time (in seconds) to wait before starting steady state detection
                                        tolerance: float = 1e-4
                                        ) -> Tuple[NDArray,          # time
                                                Dict[Node,            # node
@@ -353,6 +357,10 @@ def solve_transient_until_steady_state(circuit: Circuit,
 
     def steady_state(ctx: Context) -> bool:
         nonlocal _first, _ss, _rows
+
+        if ctx.t < after:
+            return False
+
         if _first:
             initialise(ctx)
             _first = False
@@ -381,7 +389,18 @@ def solve_transient_until_steady_state(circuit: Circuit,
 
     if show_output:
         print("Starting transient solve until steady state detected")
-        print("====================================================")
+        print("====================================================\n")
+        print_function_parameters()
+
+    if window is None and window_time is None:
+        raise ValueError("Either 'window' or 'window_time' must be specified for steady state detection.")
+    if window_time is not None:
+        if window_time <= 0:
+            raise ValueError("'window_time' must be positive.")
+        window = int(window_time / dt)
+        if window < 1:
+            raise ValueError("'window_time' is too small for the given 'dt'. It must be at least one timestep.")
+
     return solve_transient_until(circuit=circuit,
                                  dt=dt,
                                  cond_fn=steady_state,

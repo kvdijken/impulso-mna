@@ -18,7 +18,12 @@ circuit.add(R, [1,0])
 
 print(circuit)
 
-t, v, i = solve_transient_until_steady_state(circuit, dt=1e-5, show_output=True, tolerance=1e-5, window=1000, periodics_allowed=True)
+t, v, i = solve_transient_until_steady_state(circuit,
+                                             dt=1e-5,
+                                             show_output=True,
+                                             tolerance=1e-5,
+                                             window=1000,
+                                             periodics_allowed=True)
 
 plt.plot(t,v[1],'k')
 plt.suptitle(title([('R', _r, 'Ω'), ('V', _v, 'V'), ('frequency', _f, 'Hz')]))
