@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from statistics import correlation
-from typing import Protocol, Tuple
+from typing import Protocol, Tuple, Optional
 import numpy as np
 from numpy.typing import NDArray
 from scipy.signal import correlate, correlation_lags, find_peaks
@@ -15,12 +15,21 @@ from .components.component import Context
 type Signal = NDArray[np.float64] # Only 2D allowed
 
 
+
+class TransientResult(Protocol):
+    def stop(self) -> bool:
+        '''Return True if the simulation should stop, False otherwise.'''
+        ...
+
 @dataclass
-class SteadyStateResult:
+class SteadyStateResult(TransientResult):
     window: int # samples
-    steady: bool # reached steady state or not
     simulation_time: float # seconds
     signals: int # number of signals (components) in the steady-state detection
+
+    steady: bool = False # reached steady state or not
+    too_soon: bool = True # is it too soon still to tell
+    too_late: bool = False
 
     # Only relevant in case of steady state
     relative_error: float | str = "N\\A"
@@ -30,8 +39,13 @@ class SteadyStateResult:
     estimated_period: float | str = "N\\A" # in seconds, not samples
     periods_checked: int | str = "N\\A" # number of periods checked
 
+    def stop(self) -> bool:
+        return self.steady or self.too_late
+
     def __str__(self) -> str:
         s = f"Steady state detection result:\n"
+        s += f"  Too soon: {self.too_soon}\n"
+        s += f"  Too late: {self.too_late}\n"
         s += f"  Steady state reached: {self.steady}\n"
         s += f"  Simulation time: {Quantity(self.simulation_time,'s').render()}\n"
         s += f"  Signals checked: {self.signals}\n"
@@ -59,16 +73,19 @@ class DCSteadyState(SteadyState):
 
     def __init__(self, *,
                  window: int = 100,
-                 tol: float = 1e-2):
+                 tol: float = 1e-2,
+                 after: Optional[float] = None,
+                 until: Optional[float] = None):
         self._window = window
         self._tol = tol
+        self._after = after
+        self._until = until
 
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateResult:
         if x.ndim != 2:
             raise ValueError("Expected a 2D array")
 
         result = SteadyStateResult(window=self._window,
-                                   steady=False,
                                    simulation_time=ctx.t,
                                    signals=x.shape[0])
 
@@ -76,6 +93,13 @@ class DCSteadyState(SteadyState):
         # second dimension is time
         if x.shape[1] < self._window:
             # Insufficient data
+            return result
+        else:
+            result.too_soon = False
+
+        # Is it too late to consider steady state? If so, return False
+        if self._until is not None and ctx.t > self._until:
+            result.too_late = True
             return result
 
         tail = x[:,-self._window:]
@@ -91,9 +115,13 @@ class SteadyStateWithPeriodics(SteadyState):
 
     def __init__(self, *,
                  window: int = 100,
-                 tol: float = 1e-2):
+                 tol: float = 1e-2,
+                 after: Optional[float] = None,
+                 until: Optional[float] = None):
         self._window = window
         self._tol = tol
+        self._after = after
+        self._until = until
 
     def _determine_period(self, x: Signal) -> Tuple[int, float]:
         '''
@@ -169,7 +197,13 @@ class SteadyStateWithPeriodics(SteadyState):
         # second dimension is time
         if x.shape[1] < self._window:
             # Insufficient data
-            result.steady = False
+            return result
+        else:
+            result.too_soon = False
+
+        # Is it too late to consider steady state? If so, return False
+        if self._until is not None and ctx.t > self._until:
+            result.too_late = True
             return result
 
         # Get the data to test for steady state

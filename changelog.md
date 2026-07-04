@@ -1,3 +1,12 @@
+## [3.0.0] - 2026-07-
+
+- introduced steady state detection
+- introduced helpers.py module with helper functions
+- transient analysis changed, allows for user defined stop conditions
+  like end of time period, steady state detected (DC or with periodics
+  superimposed), or some other user defined condition
+  
+
 ## [2.2.2] - 2026-06-25
 
 - print single frequency or frequency range for AC analysis

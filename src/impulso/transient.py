@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 import os
 from collections import defaultdict
 from typing import Dict, List, Tuple, Type
@@ -15,7 +16,7 @@ from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents, Time,
 from .circuit import Circuit
 from .pivot import transpose_dicts
 from .helpers import print_function_parameters
-from .steady_state import SteadyState, DCSteadyState, SteadyStateWithPeriodics
+from .steady_state import TransientResult, SteadyStateResult, SteadyState, DCSteadyState, SteadyStateWithPeriodics
 
 
 import sys
@@ -163,12 +164,12 @@ class Solver_Transient(Solver_ACDC):
 
 
     def solve_until(self, *,
-                    cond_fn: Callable[[Context],bool],
+                    cond_fn: Callable[[Context],TransientResult],
                     show_output: bool = False,
                     dt: float,
                     save_state: bool = False,
                     stats: Optional[Statistics] = None
-              ) -> Tuple[List[Time], List[Voltages], List[Currents]]:
+              ) -> Tuple[List[Time], List[Voltages], List[Currents], TransientResult]:
         '''
         Keep solving successive timesteps until a condition is met.
         This condition is tested for with the supplied function
@@ -219,7 +220,8 @@ class Solver_Transient(Solver_ACDC):
             # TODO: solve end condition for progress report
             with ProgressReporter(self.ctx, total=1) as progress:
                 try:
-                    while not cond_fn(self.ctx):
+                    stop = False
+                    while not stop:
                         v, i = self.solve_single_timestep(stats=_stats)
                         time_.append(self.ctx.t)
                         voltages_.append(v)
@@ -230,6 +232,8 @@ class Solver_Transient(Solver_ACDC):
                         self.ctx.current_history.append(i.copy()) # pyright: ignore[reportAttributeAccessIssue]
                         for comp in self.components:
                             comp.update_state(self.ctx)
+                        transient_result = cond_fn(self.ctx)
+                        stop = transient_result.stop()
                     if save_state:
                         # Save the current solution for the next transient simulation
                         # as a new initial for all components (which carry state).
@@ -246,28 +250,37 @@ class Solver_Transient(Solver_ACDC):
                         print(f"Linear algebra error at time {self.ctx.t}: {e}")
                     time_ = time_[:len(self.ctx.voltage_history)] # pyright: ignore[reportAttributeAccessIssue]
 
-        return time_, voltages_, currents_
-
-
+        return time_, voltages_, currents_, transient_result
 
 
 def solve_transient_until(circuit: Circuit,
                           dt: float,
-                          cond_fn: Callable,
+                          cond_fn: Callable[[Context], TransientResult],
                           show_output: bool = False,
                           stats: Optional[Statistics] = None
-                          ) -> Tuple[NDArray,          # time
-                                  Dict[Node,            # node
-                                       List[float]],   # voltage over time
-                                  Dict[str|Component, # component
-                                       List[Current]     # current over time
-                                  ]]:
+                          ) -> Tuple[NDArray,             # time
+                                     Dict[Node,           # node
+                                          List[float]],   # voltage over time
+                                     Dict[str|Component,  # component
+                                          List[Current]], # current over time
+                                     TransientResult
+                                    ]:
     solver = Solver_Transient(circuit, dt=dt)
     with Statistics(show=show_output,owner=stats) as _stats:
-        _t, _v, _c = solver.solve_until(cond_fn=cond_fn, show_output=show_output,dt=dt,stats=_stats)
+        _t, _v, _c, result = solver.solve_until(cond_fn=cond_fn, show_output=show_output,dt=dt,stats=_stats)
         _v = transpose_dicts(_v)
         _c = transpose_dicts(_c)
-    return np.array(_t), _v, _c
+    return np.array(_t), _v, _c, result
+
+
+class EndOfTimeResult(TransientResult):
+    _endoftime: bool = False
+
+    def __init__(self, endoftime: bool):
+        self._endoftime = endoftime
+
+    def stop(self):
+        return self._endoftime
 
 
 def solve_transient(circuit: Circuit,
@@ -275,15 +288,16 @@ def solve_transient(circuit: Circuit,
                     dt: float,
                     show_output: bool = False,
                     stats: Optional[Statistics] = None
-                    ) -> Tuple[NDArray,          # time
-                               Dict[Node,            # node
+                    ) -> Tuple[NDArray,             # time
+                               Dict[Node,           # node
                                     List[float]],   # voltage over time
-                               Dict[str|Component, # component
-                                    List[Current]     # current over time
-                               ]]:
+                               Dict[str|Component,  # component
+                                    List[Current]], # current over time
+                               TransientResult
+                               ]:
 
-    def endoftime(ctx: Context) -> bool:
-        return ctx.t + dt > t_stop
+    def endoftime(ctx: Context) -> TransientResult:
+        return EndOfTimeResult(ctx.t + dt > t_stop)
 
     if show_output:
         print(f"Starting transient solve until t={t_stop}s:")
@@ -303,13 +317,15 @@ def solve_transient_until_steady_state(circuit: Circuit,
                                        window: Optional[int] = None, # number of timesteps to consider for steady state detection
                                        window_time: Optional[float] = None, # time (in seconds)to consider for steady state detection (use either window or window_time, not both)
                                        after: float = 0, # time (in seconds) to wait before starting steady state detection
+                                       until: Optional[float] = None, # time (in seconds) to stop the simulation after (even if steady state is not reached)
                                        tolerance: float = 1e-4
                                        ) -> Tuple[NDArray,          # time
                                                Dict[Node,            # node
                                                        List[float]],   # voltage over time
                                                Dict[str|Component, # component
-                                                       List[Current]     # current over time
-                                               ]]:
+                                                       List[Current]],    # current over time
+                                               TransientResult
+                                               ]:
 
     # Specific for periodics allowed:
     _frequency: float # detected frequency
@@ -326,9 +342,9 @@ def solve_transient_until_steady_state(circuit: Circuit,
         nonlocal _ss, _capacitors, _inductors, _rows, _nodes, _current_history
 
         if periodics_allowed:
-            _ss = SteadyStateWithPeriodics(tol=tolerance, window=window)
+            _ss = SteadyStateWithPeriodics(tol=tolerance, window=window, after=after, until=until) # type: ignore
         else:
-            _ss = DCSteadyState(tol=tolerance, window=window)
+            _ss = DCSteadyState(tol=tolerance, window=window, after=after, until=until) # type: ignore
 
         # Collect all capacitors and inductors
         _capacitors = circuit.all_of_type(Capacitor) # pyright: ignore
@@ -354,12 +370,14 @@ def solve_transient_until_steady_state(circuit: Circuit,
             raise ValueError("No capacitors or inductors found in the circuit. Steady state detection requires at least one capacitor or inductor.")
 
 
-
-    def steady_state(ctx: Context) -> bool:
+    def steady_state(ctx: Context) -> SteadyStateResult:
         nonlocal _first, _ss, _rows
 
         if ctx.t < after:
-            return False
+            return SteadyStateResult(window=window, # type: ignore
+                                     steady=False,
+                                     simulation_time=ctx.t,
+                                     signals=_rows)
 
         if _first:
             initialise(ctx)
@@ -382,10 +400,14 @@ def solve_transient_until_steady_state(circuit: Circuit,
         for i, ind in enumerate(_inductors):
             history[i+j] = _i_hist[ind]
 
-        result = _ss.steady_state(x=history, ctx=ctx)
-        if result.steady and show_output:
-            print("\n" + str(result))
-        return result.steady
+        # TODO Change here to allow for failed to reach steady state after a certain time.
+        # This is useful for circuits that are not guaranteed to reach steady state.
+        # SteadyStateResult needs to be extended to include a flag for
+        # "failed to reach steady state" and the time at which it was detected.
+        transient_result = _ss.steady_state(x=history, ctx=ctx)
+        if transient_result.stop() and show_output:
+            print("\n" + str(transient_result))
+        return transient_result
 
     if show_output:
         print("Starting transient solve until steady state detected")

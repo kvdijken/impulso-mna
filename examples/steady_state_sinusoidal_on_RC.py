@@ -26,18 +26,19 @@ circuit.add(C, [0,2])
 
 print(circuit)
 
-t, v, i = solve_transient_until_steady_state(circuit,
-                                             dt=1e-5,
-                                             show_output=True,
-                                             tolerance=1e-2,
-                                             window_time = 2.5/_f,  # 2.5 periods of the input signal
-                                             periodics_allowed=True)
+t, v, i, _ = solve_transient_until_steady_state(circuit,
+                                                dt=1e-5,
+                                                show_output=True,
+                                                tolerance=1e-2,
+                                                window_time = 2.5/_f,  # 2.5 periods of the input signal
+                                                periodics_allowed=True,
+                                                until=None)
 
 plt.plot(t,v[2],'k')
 plt.suptitle(title([('R', _r1, 'Ω'), ('C', _c, 'F'), ('V', _v, 'V'), ('frequency', _f, 'Hz')]))
 plt.title('Transient simulation until steady state detected')
 plt.xlabel('Time (s)')
-plt.ylabel(f'$V_R$ (V)')
+plt.ylabel(f'$V_C$ (V)')
 plt.grid()
 plt.show()
 

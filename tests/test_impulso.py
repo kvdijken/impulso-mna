@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from impulso import *
+from impulso.steady_state import SteadyStateResult
 
 # TODO Write test for inductor initial current, can take LC_tank.py for that
 
@@ -26,6 +27,12 @@ def print_currents_voltages(circuit, voltages, currents):
 
 
 class Test_general:
+
+    def test_steady_state_result_string_includes_fail_and_notyet(self):
+        result = SteadyStateResult(window=10, simulation_time=1.0, signals=2, fail=True, too_soon=False)
+        text = str(result)
+        assert "Fail: True" in text
+        assert "Not yet: False" in text
 
     def test_1(self):
         # Test the within function
