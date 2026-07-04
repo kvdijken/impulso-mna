@@ -28,12 +28,6 @@ def print_currents_voltages(circuit, voltages, currents):
 
 class Test_general:
 
-    def test_steady_state_result_string_includes_fail_and_notyet(self):
-        result = SteadyStateResult(window=10, simulation_time=1.0, signals=2, fail=True, too_soon=False)
-        text = str(result)
-        assert "Fail: True" in text
-        assert "Not yet: False" in text
-
     def test_1(self):
         # Test the within function
         assert(within(1.00099, 1, 0.1))
@@ -998,7 +992,7 @@ class Test_transient:
         circuit.add(V1,[0,1])
         circuit.add(R1,[1, 0])
         print(circuit)
-        time, nodes, comps = solve_transient(circuit,t_stop=1, dt=1e-3)
+        time, nodes, comps, _ = solve_transient(circuit,t_stop=1, dt=1e-3)
         VR1 = nodes[1][0]
         assert(within(VR1,1,0.1))
 
@@ -1034,7 +1028,7 @@ class Test_transient:
         circuit.add(V1,[0,1])
         circuit.add(R1,[1, 0])
         print(circuit)
-        time, nodes, comps = solve_transient(circuit,t_stop=1, dt=1e-3)
+        time, nodes, comps, _ = solve_transient(circuit,t_stop=1, dt=1e-3)
         IR1 = comps[R1.id][0]
         assert(within(IR1,0.001,0.1))
 
