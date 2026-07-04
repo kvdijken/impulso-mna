@@ -33,7 +33,7 @@ circuit.add(C1,[2,0])
 
 print(circuit)
 
-time, voltages, currents = solve_transient(circuit,1, .01, show_output=True)
+time, voltages, currents, _ = solve_transient(circuit,1, .01, show_output=True)
 plt.plot(time, np.real(voltages[2]),'k')
 plt.suptitle('Voltage across capacitor')
 plt.title('R=50 Ohms, C=1mF, Pulse width=0.1s, Pulse amplitude=1V')

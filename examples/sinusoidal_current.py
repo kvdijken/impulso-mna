@@ -15,7 +15,7 @@ circuit.add(R1, [1,0])
 
 print(circuit)
 
-t,v,i = solve_transient(circuit, t_stop=1e-6, dt=1e-9, show_output=True)
+t,v,i,_ = solve_transient(circuit, t_stop=1e-6, dt=1e-9, show_output=True)
 v1 = np.real(v[1])
 
 plt.plot(t,i[R1],'k')

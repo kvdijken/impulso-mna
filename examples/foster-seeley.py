@@ -67,8 +67,8 @@ if False:
     t, v, i = solve_transient(circuit, t_stop=.2e-5, dt=1e-9, show_output=True)
     t, v, i = solve_transient(circuit, t_stop=.2e-5, dt=1e-9, show_output=True)
 else:
-    t, v, i = solve_transient(circuit, t_stop=.2e-3, dt=1e-9, show_output=True)
-    t, v, i = solve_transient(circuit, t_stop=.2e-3, dt=1e-9, show_output=True)
+    t, v, i, _ = solve_transient(circuit, t_stop=.2e-3, dt=1e-9, show_output=True)
+    t, v, i, _ = solve_transient(circuit, t_stop=.2e-3, dt=1e-9, show_output=True)
 
 plt.plot(t,v[5],'k')
 plt.grid()

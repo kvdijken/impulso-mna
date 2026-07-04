@@ -64,7 +64,7 @@ ckt.add(D3, [0, 5]) # clamping diode
 
 print(ckt)
 
-times, voltages, currents = solve_transient(ckt, t_stop=stop, dt=dt, show_output=True)
+times, voltages, currents, _ = solve_transient(ckt, t_stop=stop, dt=dt, show_output=True)
 
 
 fig, ax = plt.subplots()

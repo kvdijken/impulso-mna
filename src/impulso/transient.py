@@ -16,7 +16,7 @@ from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents, Time,
 from .circuit import Circuit
 from .pivot import transpose_dicts
 from .helpers import print_function_parameters
-from .steady_state import TransientResult, SteadyStateResult, SteadyState, DCSteadyState, SteadyStateWithPeriodics
+from .steady_state import TransientResult, EndOfTimeResult, SteadyStateResult, SteadyState, DCSteadyState, SteadyStateWithPeriodics
 
 
 import sys
@@ -271,16 +271,6 @@ def solve_transient_until(circuit: Circuit,
         _v = transpose_dicts(_v)
         _c = transpose_dicts(_c)
     return np.array(_t), _v, _c, result
-
-
-class EndOfTimeResult(TransientResult):
-    _endoftime: bool = False
-
-    def __init__(self, endoftime: bool):
-        self._endoftime = endoftime
-
-    def stop(self):
-        return self._endoftime
 
 
 def solve_transient(circuit: Circuit,

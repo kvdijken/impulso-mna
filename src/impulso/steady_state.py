@@ -21,6 +21,15 @@ class TransientResult(Protocol):
         '''Return True if the simulation should stop, False otherwise.'''
         ...
 
+class EndOfTimeResult(TransientResult):
+    _endoftime: bool = False
+
+    def __init__(self, endoftime: bool):
+        self._endoftime = endoftime
+
+    def stop(self):
+        return self._endoftime
+
 @dataclass
 class SteadyStateResult(TransientResult):
     window: int # samples
