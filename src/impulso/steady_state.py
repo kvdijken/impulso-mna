@@ -1,6 +1,7 @@
 # Implements steady state detector
 
 from dataclasses import dataclass
+from abc import ABC, abstractmethod
 from statistics import correlation
 from typing import Protocol, Tuple, Optional
 import numpy as np
@@ -37,7 +38,7 @@ class SteadyStateResult(TransientResult):
     signals: int # number of signals (components) in the steady-state detection
 
     steady: bool = False # reached steady state or not
-    too_soon: bool = True # is it too soon still to tell
+    too_soon: bool = False # is it too soon still to tell
     too_late: bool = False
 
     # Only relevant in case of steady state
@@ -53,8 +54,9 @@ class SteadyStateResult(TransientResult):
 
     def __str__(self) -> str:
         s = f"Steady state detection result:\n"
-        s += f"  Too soon: {self.too_soon}\n"
-        s += f"  Too late: {self.too_late}\n"
+        only_makes_sense = " (only makes sense during simulation, not after it has ended)\n"
+        s += (f"  Too soon: {self.too_soon}" + only_makes_sense)
+        s += (f"  Too late: {self.too_late}" + only_makes_sense)
         s += f"  Steady state reached: {self.steady}\n"
         s += f"  Simulation time: {Quantity(self.simulation_time,'s').render()}\n"
         s += f"  Signals checked: {self.signals}\n"
@@ -70,9 +72,55 @@ class SteadyStateResult(TransientResult):
 
 
 
-class SteadyState(Protocol):
+class SteadyState(ABC):
 
-    def steady_state(self, x: Signal, ctx: Context) -> SteadyStateResult:
+    def __init__(self, *,
+                 window: int = 100, # in samples
+                 tol: float = 1e-2,
+                 after: float = 0, # in seconds
+                 until: Optional[float] = None # in seconds
+                 ):
+        self._window = window
+        self._tol = tol
+        self._after = after
+        self._until = until
+
+    def too_soon(self, ctx: Context) -> bool:
+        # Is the current time before the "after" time? If so, return True
+        return ctx.t < self._after
+
+    def too_late(self, ctx: Context) -> bool:
+        # Is the current time after the "until" time? If so, return True
+        return self._until is not None and ctx.t > self._until
+
+    def insufficient_data(self, ctx: Context, x: Signal) -> bool:
+        # Check if there is sufficient data
+        # second dimension is time
+        return x.shape[1] < self._after / ctx.dt + self._window
+
+    def prerequisites_met(self, ctx: Context, x: Signal) -> Tuple[bool, SteadyStateResult]:
+        if x.ndim != 2:
+            raise ValueError("Expected a 2D array")
+
+        # Check if the prerequisites for steady state detection are met
+        if self.too_soon(ctx) or self.insufficient_data(ctx, x):
+            return False, SteadyStateResult(window=self._window,
+                                            simulation_time=ctx.t,
+                                            signals=x.shape[0],
+                                            too_soon=True)
+        if self.too_late(ctx):
+            return False, SteadyStateResult(window=self._window,
+                                            simulation_time=ctx.t,
+                                            signals=x.shape[0],
+                                            too_late=True)
+        return True, SteadyStateResult(window=self._window,
+                                       simulation_time=ctx.t,
+                                       signals=x.shape[0])
+
+    @abstractmethod
+    def steady_state(self,
+                     x: Signal,
+                     ctx: Context) -> SteadyStateResult:
         # first dimension is component
         # second dimension is time
         ...
@@ -80,57 +128,19 @@ class SteadyState(Protocol):
 
 class DCSteadyState(SteadyState):
 
-    def __init__(self, *,
-                 window: int = 100,
-                 tol: float = 1e-2,
-                 after: Optional[float] = None,
-                 until: Optional[float] = None):
-        self._window = window
-        self._tol = tol
-        self._after = after
-        self._until = until
-
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateResult:
-        if x.ndim != 2:
-            raise ValueError("Expected a 2D array")
-
-        result = SteadyStateResult(window=self._window,
-                                   simulation_time=ctx.t,
-                                   signals=x.shape[0])
-
-        # Check if there is sufficient data
-        # second dimension is time
-        if x.shape[1] < self._window:
-            # Insufficient data
-            return result
-        else:
-            result.too_soon = False
-
-        # Is it too late to consider steady state? If so, return False
-        if self._until is not None and ctx.t > self._until:
-            result.too_late = True
-            return result
-
-        tail = x[:,-self._window:]
-        std = np.std(tail,axis=1)
-        result.steady = np.all(std < self._tol) # pyright: ignore
-        result.relative_error = np.max(std) # TODO: Is this correct?
+        met, result = self.prerequisites_met(ctx, x)
+        if met:
+            tail = x[:,-self._window:]
+            std = np.std(tail,axis=1)
+            result.steady = np.all(std < self._tol) # pyright: ignore
+            result.relative_error = np.max(std) # TODO: Is this correct?
         return result
 
 
 
 
 class SteadyStateWithPeriodics(SteadyState):
-
-    def __init__(self, *,
-                 window: int = 100,
-                 tol: float = 1e-2,
-                 after: Optional[float] = None,
-                 until: Optional[float] = None):
-        self._window = window
-        self._tol = tol
-        self._after = after
-        self._until = until
 
     def _determine_period(self, x: Signal) -> Tuple[int, float]:
         '''
@@ -194,57 +204,36 @@ class SteadyStateWithPeriodics(SteadyState):
 
 
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateResult:
-        if x.ndim != 2:
-            raise ValueError("Expected a 2D array")
+        met, result = self.prerequisites_met(ctx, x)
+        if met:
+            # Get the data to test for steady state
+            tail = x[:,-self._window:]
 
-        result = SteadyStateResult(window=self._window,
-                                   steady=False,
-                                   simulation_time=ctx.t,
-                                   signals=x.shape[0])
+            # Try to determine the period of the signal
+            period, correlation = self._determine_period(tail) # period is in samples, not seconds
 
-        # Check if there is sufficient data
-        # second dimension is time
-        if x.shape[1] < self._window:
-            # Insufficient data
-            return result
-        else:
-            result.too_soon = False
-
-        # Is it too late to consider steady state? If so, return False
-        if self._until is not None and ctx.t > self._until:
-            result.too_late = True
-            return result
-
-        # Get the data to test for steady state
-        tail = x[:,-self._window:]
-
-        # Try to determine the period of the signal
-        period, correlation = self._determine_period(tail) # period is in samples, not seconds
-
-        if period == 0:
-            # No period found, treat as DC
-            std = np.std(tail,axis=1)
-            result.steady = np.all(std < self._tol) # pyright: ignore
-            result.relative_error = np.max(std)
-            return result
-        elif period > self._window // 2:
-            # Period is too long, treat as DC
-            std = np.std(tail,axis=1)
-            result.steady = np.all(std < self._tol) # pyright: ignore
-            result.relative_error = np.max(std)
-            return result
-        else:
-            # Compare the last period with the previous period
-            # If the difference is below tolerance, we are in
-            # steady state
-            last_period = tail[:,-period:]
-            prev_period = tail[:,-2*period:-period]
-            diff = np.abs(last_period - prev_period)
-            result.steady = np.all(diff < self._tol) # pyright: ignore
-            result.relative_error = np.max(diff)
-            result.estimated_period = period * ctx.dt
-            result.periods_checked = 2
-            result.correlation = correlation
-            return result
+            if period == 0:
+                # No period found, treat as DC
+                std = np.std(tail,axis=1)
+                result.steady = np.all(std < self._tol) # pyright: ignore
+                result.relative_error = np.max(std)
+            elif period > self._window // 2:
+                # Period is too long, treat as DC
+                std = np.std(tail,axis=1)
+                result.steady = np.all(std < self._tol) # pyright: ignore
+                result.relative_error = np.max(std)
+            else:
+                # Compare the last period with the previous period
+                # If the difference is below tolerance, we are in
+                # steady state
+                last_period = tail[:,-period:]
+                prev_period = tail[:,-2*period:-period]
+                diff = np.abs(last_period - prev_period)
+                result.steady = np.all(diff < self._tol) # pyright: ignore
+                result.relative_error = np.max(diff)
+                result.estimated_period = period * ctx.dt
+                result.periods_checked = 2
+                result.correlation = correlation
+        return result
 
 

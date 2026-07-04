@@ -320,8 +320,8 @@ def solve_transient_until_steady_state(circuit: Circuit,
     # Specific for periodics allowed:
     _frequency: float # detected frequency
 
-    _ss: SteadyState
-    _first: bool = True
+    _steady_state: SteadyState
+    _first_time: bool = True
     _capacitors: List[Capacitor]
     _inductors: List[Inductor]
     _rows: int
@@ -329,12 +329,12 @@ def solve_transient_until_steady_state(circuit: Circuit,
     _current_history: List[int] # augmented index for the inductors
 
     def initialise(ctx: Context) -> None:
-        nonlocal _ss, _capacitors, _inductors, _rows, _nodes, _current_history
+        nonlocal _steady_state, _capacitors, _inductors, _rows, _nodes, _current_history
 
         if periodics_allowed:
-            _ss = SteadyStateWithPeriodics(tol=tolerance, window=window, after=after, until=until) # type: ignore
+            _steady_state = SteadyStateWithPeriodics(tol=tolerance, window=window, after=after, until=until) # type: ignore
         else:
-            _ss = DCSteadyState(tol=tolerance, window=window, after=after, until=until) # type: ignore
+            _steady_state = DCSteadyState(tol=tolerance, window=window, after=after, until=until) # type: ignore
 
         # Collect all capacitors and inductors
         _capacitors = circuit.all_of_type(Capacitor) # pyright: ignore
@@ -361,17 +361,17 @@ def solve_transient_until_steady_state(circuit: Circuit,
 
 
     def steady_state(ctx: Context) -> SteadyStateResult:
-        nonlocal _first, _ss, _rows
+        nonlocal _first_time, _steady_state, _rows
 
-        if ctx.t < after:
-            return SteadyStateResult(window=window, # type: ignore
-                                     steady=False,
-                                     simulation_time=ctx.t,
-                                     signals=_rows)
+#        if ctx.t < after:
+#            return SteadyStateResult(window=window, # type: ignore
+#                                     steady=False,
+#                                     simulation_time=ctx.t,
+#                                     signals=_rows)
 
-        if _first:
+        if _first_time:
             initialise(ctx)
-            _first = False
+            _first_time = False
 
         # Create history array
         _v_hist = transpose_dicts(ctx.voltage_history) # pyright: ignore[reportAttributeAccessIssue]
@@ -394,9 +394,7 @@ def solve_transient_until_steady_state(circuit: Circuit,
         # This is useful for circuits that are not guaranteed to reach steady state.
         # SteadyStateResult needs to be extended to include a flag for
         # "failed to reach steady state" and the time at which it was detected.
-        transient_result = _ss.steady_state(x=history, ctx=ctx)
-        if transient_result.stop() and show_output:
-            print("\n" + str(transient_result))
+        transient_result = _steady_state.steady_state(x=history, ctx=ctx)
         return transient_result
 
     if show_output:

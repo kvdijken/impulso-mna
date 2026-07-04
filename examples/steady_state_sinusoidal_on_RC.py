@@ -26,13 +26,15 @@ circuit.add(C, [0,2])
 
 print(circuit)
 
-t, v, i, _ = solve_transient_until_steady_state(circuit,
-                                                dt=1e-5,
-                                                show_output=True,
-                                                tolerance=1e-2,
-                                                window_time = 2.5/_f,  # 2.5 periods of the input signal
-                                                periodics_allowed=True,
-                                                until=None)
+t, v, i, transient_result = solve_transient_until_steady_state(circuit,
+                                                               dt=1e-5,
+                                                               show_output=True,
+                                                               tolerance=1e-2,
+                                                               window_time = 2.5/_f,  # 2.5 periods of the input signal
+                                                               periodics_allowed=True,
+                                                               until=0.005)
+
+print("\n" + str(transient_result))
 
 plt.plot(t,v[2],'k')
 plt.suptitle(title([('R', _r1, 'Ω'), ('C', _c, 'F'), ('V', _v, 'V'), ('frequency', _f, 'Hz')]))
