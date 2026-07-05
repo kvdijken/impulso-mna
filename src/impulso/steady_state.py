@@ -54,9 +54,8 @@ class SteadyStateResult(TransientResult):
 
     def __str__(self) -> str:
         s = f"Steady state detection result:\n"
-        only_makes_sense = " (only makes sense during simulation, not after it has ended)\n"
-        s += (f"  Too soon: {self.too_soon}" + only_makes_sense)
-        s += (f"  Too late: {self.too_late}" + only_makes_sense)
+        s += f"  Too soon: {self.too_soon}\n"
+        s += f"  Too late: {self.too_late}\n"
         s += f"  Steady state reached: {self.steady}\n"
         s += f"  Simulation time: {Quantity(self.simulation_time,'s').render()}\n"
         s += f"  Signals checked: {self.signals}\n"

@@ -7,6 +7,7 @@ import sys
 
 import numpy as np
 from numpy.typing import NDArray
+from quantiphy import Quantity
 
 from .components.component import *
 from .components.capacitor import Capacitor
