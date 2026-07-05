@@ -12,12 +12,12 @@ class DiracDeltaVoltageSource(PowerSource, Stamper):
     def __init__(self, *,
                  dt: float,
                  delay: float,
-                 voltage: float = 1.0,
+                 area: float = 1.0,
                  id: Optional[str] = None):
         super().__init__(id=id)
         self.dt = dt
         self.delay = delay
-        self.voltage = voltage
+        self.area = area
         self.before = True
 
     def __component_typename__(self) -> str:
@@ -29,7 +29,7 @@ class DiracDeltaVoltageSource(PowerSource, Stamper):
     def voltage_at_time(self, t) -> float:
         if self.before and t >= self.delay:
             self.before = False
-            return self.voltage / self.dt
+            return self.area / self.dt
         else:
             return 0.0
 
