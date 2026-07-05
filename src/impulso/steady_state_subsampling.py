@@ -1,18 +1,14 @@
-from dataclasses import dataclass
-from abc import ABC, abstractmethod
-from statistics import correlation
-from typing import Protocol, Tuple, Optional
+from typing import Tuple
 import numpy as np
 from numpy.typing import NDArray
 from scipy.signal import correlate, correlation_lags, find_peaks
-from scipy.interpolate import interp1d
+from scipy.interpolate import PchipInterpolator
 
 from quantiphy import Quantity
 
 from .components.component import Context
-from .steady_state import SteadyState, SteadyStateResult
+from .steady_state import SteadyState, SteadyStateResult, Signal
 
-type Signal = NDArray[np.float64] # Only 2D allowed
 
 
 class SubsamplingDetector(SteadyState):
@@ -78,6 +74,17 @@ class SubsamplingDetector(SteadyState):
         return period_samples, correlation # type: ignore
 
 
+    def steady(self,
+               last: Signal,
+               prev: Signal) -> bool:
+        '''
+        Small signals mostly use the absolute term.
+        Large signals mostly use the relative term.
+        '''
+        diff_abs = np.abs(last - prev)
+        rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
+        return np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
+
 
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateResult:
         met, result = self.prerequisites_met(ctx, x)
@@ -92,12 +99,12 @@ class SubsamplingDetector(SteadyState):
             if period == 0:
                 # No period found, treat as DC
                 std = np.std(tail,axis=1)
-                result.steady = np.all(std < self._tol) # pyright: ignore
+                result.steady = np.all(std < self._rel_tol) # pyright: ignore
                 result.relative_error = np.max(std)
             elif period > self._window // 2:
                 # Period is too long, treat as DC
                 std = np.std(tail,axis=1)
-                result.steady = np.all(std < self._tol) # pyright: ignore
+                result.steady = np.all(std < self._rel_tol) # pyright: ignore
                 result.relative_error = np.max(std)
             else:
                 # Compare the last period with the previous period
@@ -105,24 +112,48 @@ class SubsamplingDetector(SteadyState):
                 # steady state
 
                 # period is a subsampled period
-                tail = x[:,-self._window:]
-                t = np.arange(tail.shape[1])
-                # TODO: replace by PchipInterpolator
-                interp_fn = interp1d(
-                    t,
-                    tail,
-                    axis=1,
-                    kind="linear",
-                    bounds_error=False)
+                t = np.arange(tail.shape[1]) # time axis, 1D
+
+                # Create a function to calculate the signal in
+                # the previous period at subsample times.
+                interp_fn = PchipInterpolator(t, tail, axis=1)
+
                 # Only compare the parts of the signal where both
                 # signals are inside the original window, so no
                 # extrapolation occurs.
                 valid = t >= period
-                shifted = interp_fn(t[valid] - period)
-                diff = np.abs(tail[:,valid] - shifted)
 
-                result.steady = np.all(diff < self._tol) # pyright: ignore
-                result.relative_error = np.max(diff)
+                # Create the shifted signal (previous period)
+                # at subsample intervals, within the valid range
+                prev = interp_fn(t[valid] - period)
+
+                # Last period within the valid range
+                last = tail[:,valid]
+
+                # Check if the shifted previous period and the
+                # last period (only in valid range) overlap
+
+                if True:
+                    diff_abs = np.abs(last - prev)
+                    rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
+                    relative_error = np.abs(diff_abs) / np.maximum(rms_last, 1e-12) # protect against divbyzero
+                    result.relative_error = np.max(relative_error)
+#                    result.steady = result.relative_error < self._rel_tol # type: ignore
+#                    result.steady = np.all(diff_abs < self._rel_tol) # pyright: ignore
+                    result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
+
+                    # TODO implement abs_tol and rel_tol
+
+                else:
+                    # First calculate the absolute difference
+                    diff_abs = np.abs(last - prev)
+
+                    # Then make it relative (dimensionless)
+                    diff_rel = diff_abs / np.abs(last)
+
+                    # Collect the results
+                    result.steady = np.all(diff_abs < self._rel_tol) # pyright: ignore
+                    result.relative_error = np.max(diff_abs)
                 result.estimated_period = period * ctx.dt
                 result.periods_checked = 2
                 result.correlation = correlation

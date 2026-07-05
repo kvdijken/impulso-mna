@@ -45,6 +45,7 @@ class SteadyStateResult(TransientResult):
 
     # Only relevant in case of steady state
     relative_error: float | str = "N\\A"
+    absolute_error: float | str = "N\\A"
 
     # For periodic signals only
     correlation: float | str = "N\\A"
@@ -63,6 +64,7 @@ class SteadyStateResult(TransientResult):
         s += f"  Signals checked: {self.signals}\n"
         s += f"  Window size: {self.window} samples\n"
         s += f"  Relative error: {self.relative_error}\n"
+        s += f"  Absolute error: {self.absolute_error}\n"
         if self.estimated_period != "N\\A":
             s += f"  Estimated period: {Quantity(self.estimated_period,'s').render()}\n"
             f = 1/self.estimated_period # type: ignore
@@ -77,12 +79,14 @@ class SteadyState(ABC):
 
     def __init__(self, *,
                  window: int = 100, # in samples
-                 tol: float = 1e-2,
+                 abs_tol: float = 1e-2, # absolute tolerance
+                 rel_tol: float = 1e-2, # relative tolerance
                  after: float = 0, # in seconds
                  until: Optional[float] = None # in seconds
                  ):
         self._window = window
-        self._tol = tol
+        self._rel_tol = rel_tol
+        self._abs_tol = abs_tol
         self._after = after
         self._until = until
 
@@ -135,7 +139,7 @@ class DCSteadyState(SteadyState):
         if met:
             tail = x[:,-self._window:]
             std = np.std(tail,axis=1)
-            result.steady = np.all(std < self._tol) # pyright: ignore
+            result.steady = np.all(std < self._rel_tol) # pyright: ignore
             result.relative_error = np.max(std) # TODO: Is this correct?
         return result
 
@@ -215,12 +219,12 @@ class SteadyStateWithPeriodics(SteadyState):
             if period == 0:
                 # No period found, treat as DC
                 std = np.std(tail,axis=1)
-                result.steady = np.all(std < self._tol) # pyright: ignore
+                result.steady = np.all(std < self._rel_tol) # pyright: ignore
                 result.relative_error = np.max(std)
             elif period > self._window // 2:
                 # Period is too long, treat as DC
                 std = np.std(tail,axis=1)
-                result.steady = np.all(std < self._tol) # pyright: ignore
+                result.steady = np.all(std < self._rel_tol) # pyright: ignore
                 result.relative_error = np.max(std)
             else:
                 # Compare the last period with the previous period
@@ -229,7 +233,9 @@ class SteadyStateWithPeriodics(SteadyState):
                 last_period = tail[:,-period:]
                 prev_period = tail[:,-2*period:-period]
                 diff = np.abs(last_period - prev_period)
-                result.steady = np.all(diff < self._tol) # pyright: ignore
+                result.steady = np.all(diff < self._rel_tol) # pyright: ignore
+
+
                 result.relative_error = np.max(diff)
                 result.estimated_period = period * ctx.dt
                 result.periods_checked = 2

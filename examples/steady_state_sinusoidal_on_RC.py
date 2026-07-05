@@ -8,7 +8,7 @@ plt.rcParams['axes.xmargin'] = 0
 _v = 1
 _r1 = 100
 _r2 = 1
-_f = 189
+_f = 3141
 _c = 1e-3
 _vc = 10
 
@@ -28,18 +28,16 @@ print(circuit)
 
 if True:
     t, v, i, transient_result = solve_transient_until_steady_state(circuit,
-                                                                dt=5e-5,
-                                                                show_output=True,
-                                                                tolerance=1e-2,
-                                                                window_time = 2.5/_f,  # 2.5 periods of the input signal
-    #                                                               detector=Detector.PERIODIC,
-                                                                detector=Detector.SUBSAMPLING,
-                                                                until=None)
+                                                                   dt=5e-5,
+                                                                   show_output=True,
+                                                                   window_time = 2.5/_f,  # 2.5 periods of the input signal
+                                                                   detector=Detector.SUBSAMPLING,
+                                                                   until=None)
 else:
     t, v, i, transient_result = solve_transient_until_steady_state(circuit,
                                                                 dt=1e-5,
                                                                 show_output=True,
-                                                                tolerance=1e-1,
+                                                                rel_tol=1e-1,
                                                                 window_time = 2/_f,
     #                                                               detector=Detector.PERIODIC,
                                                                 detector=Detector.SUBSAMPLING,

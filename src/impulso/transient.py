@@ -314,7 +314,8 @@ def solve_transient_until_steady_state(circuit: Circuit,
                                        window_time: Optional[float] = None, # time (in seconds)to consider for steady state detection (use either window or window_time, not both)
                                        after: float = 0, # time (in seconds) to wait before starting steady state detection
                                        until: Optional[float] = None, # time (in seconds) to stop the simulation after (even if steady state is not reached)
-                                       tolerance: float = 1e-4
+                                       abs_tol: float = 1e-2,
+                                       rel_tol: float = 1e-2
                                        ) -> Tuple[NDArray,          # time
                                                Dict[Node,            # node
                                                        List[float]],   # voltage over time
@@ -339,17 +340,20 @@ def solve_transient_until_steady_state(circuit: Circuit,
 
         match detector:
             case Detector.CONSTANT:
-                _steady_state = DCSteadyState(tol=tolerance,
+                _steady_state = DCSteadyState(rel_tol=rel_tol,
+                                              abs_tol=abs_tol,
                                               window=window, # type: ignore
                                               after=after,
                                               until=until)
             case Detector.PERIODIC:
-                _steady_state = SteadyStateWithPeriodics(tol=tolerance,
+                _steady_state = SteadyStateWithPeriodics(rel_tol=rel_tol,
+                                                         abs_tol=abs_tol,
                                                          window=window, # type: ignore
                                                          after=after,
                                                          until=until)
             case Detector.SUBSAMPLING:
-                _steady_state = SubsamplingDetector(tol=tolerance,
+                _steady_state = SubsamplingDetector(rel_tol=rel_tol,
+                                                    abs_tol=abs_tol,
                                                     window=window, # type: ignore
                                                     after=after,
                                                     until=until)

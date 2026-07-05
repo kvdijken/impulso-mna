@@ -21,7 +21,7 @@ print(circuit)
 t, v, i, _ = solve_transient_until_steady_state(circuit,
                                                 dt=1e-5,
                                                 show_output=True,
-                                                tolerance=1e-5,
+                                                rel_tol=1e-5,
                                                 window=1000,
                                                 periodics_allowed=True)
 

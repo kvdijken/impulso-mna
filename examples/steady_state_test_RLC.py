@@ -29,8 +29,9 @@ print(circuit)
 
 t, v, i, transient_result = solve_transient_until_steady_state(circuit,
                                                                dt=5e-6,
+                                                               detector=Detector.CONSTANT,
                                                                show_output=True,
-                                                               tolerance=1e-6,
+                                                               rel_tol=1e-6,
                                                                window=100,
                                                                after=0)
 
