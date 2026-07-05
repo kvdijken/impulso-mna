@@ -1,7 +1,8 @@
 from dataclasses import dataclass
+from enum import Enum
 import os
 from collections import defaultdict
-from typing import Dict, List, Tuple, Type
+from typing import Dict, List, Tuple, Type, Literal
 import time
 import sys
 
@@ -18,13 +19,8 @@ from .circuit import Circuit
 from .pivot import transpose_dicts
 from .helpers import print_function_parameters
 from .steady_state import TransientResult, EndOfTimeResult, SteadyStateResult, SteadyState, DCSteadyState, SteadyStateWithPeriodics
+from .steady_state_subsampling import SubsamplingDetector
 
-
-import sys
-import time
-
-import sys
-import time
 
 
 class ProgressReporter:
@@ -299,12 +295,21 @@ def solve_transient(circuit: Circuit,
                                  stats=stats)
 
 
+class Detector(Enum):
+    CONSTANT = "constant"
+    PERIODIC = "periodic"
+    AUTO = "auto"
+    SUBSAMPLING = "subsampling"
+
 def solve_transient_until_steady_state(circuit: Circuit,
                                        dt: float,
                                        *,
                                        show_output: bool = False,
                                        stats: Optional[Statistics] = None,
-                                       periodics_allowed: bool = False,
+                                       detector: Literal[Detector.CONSTANT,
+                                                         Detector.PERIODIC,
+                                                         Detector.AUTO,
+                                                         Detector.SUBSAMPLING],
                                        window: Optional[int] = None, # number of timesteps to consider for steady state detection
                                        window_time: Optional[float] = None, # time (in seconds)to consider for steady state detection (use either window or window_time, not both)
                                        after: float = 0, # time (in seconds) to wait before starting steady state detection
@@ -332,10 +337,22 @@ def solve_transient_until_steady_state(circuit: Circuit,
     def initialise(ctx: Context) -> None:
         nonlocal _steady_state, _capacitors, _inductors, _rows, _nodes, _current_history
 
-        if periodics_allowed:
-            _steady_state = SteadyStateWithPeriodics(tol=tolerance, window=window, after=after, until=until) # type: ignore
-        else:
-            _steady_state = DCSteadyState(tol=tolerance, window=window, after=after, until=until) # type: ignore
+        match detector:
+            case Detector.CONSTANT:
+                _steady_state = DCSteadyState(tol=tolerance,
+                                              window=window, # type: ignore
+                                              after=after,
+                                              until=until)
+            case Detector.PERIODIC:
+                _steady_state = SteadyStateWithPeriodics(tol=tolerance,
+                                                         window=window, # type: ignore
+                                                         after=after,
+                                                         until=until)
+            case Detector.SUBSAMPLING:
+                _steady_state = SubsamplingDetector(tol=tolerance,
+                                                    window=window, # type: ignore
+                                                    after=after,
+                                                    until=until)
 
         # Collect all capacitors and inductors
         _capacitors = circuit.all_of_type(Capacitor) # pyright: ignore

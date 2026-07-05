@@ -22,6 +22,7 @@ class TransientResult(Protocol):
         '''Return True if the simulation should stop, False otherwise.'''
         ...
 
+
 class EndOfTimeResult(TransientResult):
     _endoftime: bool = False
 
@@ -30,6 +31,7 @@ class EndOfTimeResult(TransientResult):
 
     def stop(self):
         return self._endoftime
+
 
 @dataclass
 class SteadyStateResult(TransientResult):
@@ -125,6 +127,7 @@ class SteadyState(ABC):
         ...
 
 
+
 class DCSteadyState(SteadyState):
 
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateResult:
@@ -179,7 +182,7 @@ class SteadyStateWithPeriodics(SteadyState):
         corr_pos = corr[mask]
         lags_pos = lags[mask]
 
-        # Find peaks
+        # Find peaks in the correlation
         peaks, _ = find_peaks(corr_pos)
 
         if peaks.size == 0:
@@ -187,13 +190,10 @@ class SteadyStateWithPeriodics(SteadyState):
             return 0, 0.0
 
         # Noise in the signal may cause peaks as well.
-        # Find the larrgest non-zero peak, that will
+        # Find the largest non-zero peak, that will
         # give us the period
         best_peak = peaks[np.argmax(corr_pos[peaks])]
         period_samples = lags_pos[best_peak]
-
-        # First peak corresponds to one period
-        period_samples = lags_pos[peaks[0]]
 
         # Calculate the correlation at the detected period
         correlation = corr_pos[best_peak] / np.max(corr_pos)
@@ -211,6 +211,7 @@ class SteadyStateWithPeriodics(SteadyState):
             # Try to determine the period of the signal
             period, correlation = self._determine_period(tail) # period is in samples, not seconds
 
+            # TODO: maybe report as no period detected?
             if period == 0:
                 # No period found, treat as DC
                 std = np.std(tail,axis=1)
