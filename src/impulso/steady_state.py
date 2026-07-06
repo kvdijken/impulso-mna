@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from abc import ABC, abstractmethod
 from statistics import correlation
-from typing import Protocol, Tuple, Optional
+from typing import Protocol, Tuple, Optional, Dict, Type
 import numpy as np
 from numpy.typing import NDArray
 from scipy.signal import correlate, correlation_lags, find_peaks
@@ -16,7 +16,22 @@ from .components.component import Context
 type Signal = NDArray[np.float64] # Only 2D allowed
 
 
+class Registry():
 
+    _registry: Dict[str, Type[SteadyState]]
+
+    def __init__(self):
+        pass
+
+    def register(self,
+                 name: str,
+                 cls: Type[SteadyState]) -> None:
+        self._registry[name] = cls
+
+    def get(self, name: str) -> Type[SteadyState]:
+        return self._registry[name]
+
+    
 class TransientResult(Protocol):
     def stop(self) -> bool:
         '''Return True if the simulation should stop, False otherwise.'''
