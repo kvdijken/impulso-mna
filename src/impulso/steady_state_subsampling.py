@@ -7,12 +7,17 @@ from scipy.interpolate import PchipInterpolator
 from quantiphy import Quantity
 
 from .components.component import Context
-from .steady_state import SteadyState, SteadyStateResult, Signal
+from .steady_state import SteadyState, SteadyStateResult, Signal, registry
 
+
+SUBSAMPLING_STEADY_STATE = "subsampling"
 
 
 class SubsamplingDetector(SteadyState):
     '''Steady state detector for periodic signals with subsampling'''
+
+    __id__: str = SUBSAMPLING_STEADY_STATE
+
 
     def _determine_period(self, x: Signal) -> Tuple[float, float]:
         '''
@@ -133,30 +138,17 @@ class SubsamplingDetector(SteadyState):
                 # Check if the shifted previous period and the
                 # last period (only in valid range) overlap
 
-                if True:
-                    diff_abs = np.abs(last - prev)
-                    rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
-                    relative_error = np.abs(diff_abs) / np.maximum(rms_last, 1e-12) # protect against divbyzero
-                    result.relative_error = np.max(relative_error)
-#                    result.steady = result.relative_error < self._rel_tol # type: ignore
-#                    result.steady = np.all(diff_abs < self._rel_tol) # pyright: ignore
-                    result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
+                diff_abs = np.abs(last - prev)
+                rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
+                relative_error = np.abs(diff_abs) / np.maximum(rms_last, 1e-12) # protect against divbyzero
 
-                    # TODO implement abs_tol and rel_tol
-
-                else:
-                    # First calculate the absolute difference
-                    diff_abs = np.abs(last - prev)
-
-                    # Then make it relative (dimensionless)
-                    diff_rel = diff_abs / np.abs(last)
-
-                    # Collect the results
-                    result.steady = np.all(diff_abs < self._rel_tol) # pyright: ignore
-                    result.relative_error = np.max(diff_abs)
+                result.relative_error = np.max(relative_error)
+                result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
                 result.estimated_period = period * ctx.dt
                 result.periods_checked = 2
                 result.correlation = correlation
         return result
 
 
+
+registry.register(SubsamplingDetector)

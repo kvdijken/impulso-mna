@@ -20,10 +20,10 @@ print(circuit)
 
 t, v, i, _ = solve_transient_until_steady_state(circuit,
                                                 dt=1e-5,
+                                                detector_id=Detector.PERIODIC,
                                                 show_output=True,
                                                 rel_tol=1e-5,
-                                                window=1000,
-                                                periodics_allowed=True)
+                                                window=1000)
 
 plt.plot(t,v[1],'k')
 plt.suptitle(title([('R', _r, 'Ω'), ('V', _v, 'V'), ('frequency', _f, 'Hz')]))

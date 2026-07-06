@@ -18,7 +18,7 @@ from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents, Time,
 from .circuit import Circuit
 from .pivot import transpose_dicts
 from .helpers import print_function_parameters
-from .steady_state import TransientResult, EndOfTimeResult, SteadyStateResult, SteadyState, DCSteadyState, SteadyStateWithPeriodics
+from .steady_state import TransientResult, EndOfTimeResult, SteadyStateResult, SteadyState, DCSteadyState, SteadyStateWithPeriodics, registry
 from .steady_state_subsampling import SubsamplingDetector
 
 
@@ -295,21 +295,12 @@ def solve_transient(circuit: Circuit,
                                  stats=stats)
 
 
-class Detector(Enum):
-    CONSTANT = "constant"
-    PERIODIC = "periodic"
-    AUTO = "auto"
-    SUBSAMPLING = "subsampling"
-
 def solve_transient_until_steady_state(circuit: Circuit,
                                        dt: float,
                                        *,
                                        show_output: bool = False,
                                        stats: Optional[Statistics] = None,
-                                       detector: Literal[Detector.CONSTANT,
-                                                         Detector.PERIODIC,
-                                                         Detector.AUTO,
-                                                         Detector.SUBSAMPLING],
+                                       detector_id: str,
                                        window: Optional[int] = None, # number of timesteps to consider for steady state detection
                                        window_time: Optional[float] = None, # time (in seconds)to consider for steady state detection (use either window or window_time, not both)
                                        after: float = 0, # time (in seconds) to wait before starting steady state detection
@@ -317,17 +308,14 @@ def solve_transient_until_steady_state(circuit: Circuit,
                                        abs_tol: float = 1e-2,
                                        rel_tol: float = 1e-2
                                        ) -> Tuple[NDArray,          # time
-                                               Dict[Node,            # node
-                                                       List[float]],   # voltage over time
-                                               Dict[str|Component, # component
-                                                       List[Current]],    # current over time
-                                               TransientResult
-                                               ]:
+                                                  Dict[Node,            # node
+                                                          List[float]],   # voltage over time
+                                                  Dict[str|Component, # component
+                                                          List[Current]],    # current over time
+                                                  TransientResult
+                                                  ]:
 
-    # Specific for periodics allowed:
-    _frequency: float # detected frequency
-
-    _steady_state: SteadyState
+    _detector: SteadyState
     _first_time: bool = True
     _capacitors: List[Capacitor]
     _inductors: List[Inductor]
@@ -336,27 +324,7 @@ def solve_transient_until_steady_state(circuit: Circuit,
     _current_history: List[int] # augmented index for the inductors
 
     def initialise(ctx: Context) -> None:
-        nonlocal _steady_state, _capacitors, _inductors, _rows, _nodes, _current_history
-
-        match detector:
-            case Detector.CONSTANT:
-                _steady_state = DCSteadyState(rel_tol=rel_tol,
-                                              abs_tol=abs_tol,
-                                              window=window, # type: ignore
-                                              after=after,
-                                              until=until)
-            case Detector.PERIODIC:
-                _steady_state = SteadyStateWithPeriodics(rel_tol=rel_tol,
-                                                         abs_tol=abs_tol,
-                                                         window=window, # type: ignore
-                                                         after=after,
-                                                         until=until)
-            case Detector.SUBSAMPLING:
-                _steady_state = SubsamplingDetector(rel_tol=rel_tol,
-                                                    abs_tol=abs_tol,
-                                                    window=window, # type: ignore
-                                                    after=after,
-                                                    until=until)
+        nonlocal _capacitors, _inductors, _rows, _nodes, _current_history
 
         # Collect all capacitors and inductors
         _capacitors = circuit.all_of_type(Capacitor) # pyright: ignore
@@ -383,15 +351,12 @@ def solve_transient_until_steady_state(circuit: Circuit,
 
 
     def steady_state(ctx: Context) -> SteadyStateResult:
-        nonlocal _first_time, _steady_state, _rows
-
-#        if ctx.t < after:
-#            return SteadyStateResult(window=window, # type: ignore
-#                                     steady=False,
-#                                     simulation_time=ctx.t,
-#                                     signals=_rows)
+        '''This is the function that checks if steady state has been reached.'''
+        nonlocal _first_time, _detector, _rows
 
         if _first_time:
+            # We cannot initialise earlier, because we must be sure
+            # that all datastructure have been constructed.
             initialise(ctx)
             _first_time = False
 
@@ -412,12 +377,7 @@ def solve_transient_until_steady_state(circuit: Circuit,
         for i, ind in enumerate(_inductors):
             history[i+j] = _i_hist[ind]
 
-        # TODO Change here to allow for failed to reach steady state after a certain time.
-        # This is useful for circuits that are not guaranteed to reach steady state.
-        # SteadyStateResult needs to be extended to include a flag for
-        # "failed to reach steady state" and the time at which it was detected.
-        transient_result = _steady_state.steady_state(x=history, ctx=ctx)
-        return transient_result
+        return _detector.steady_state(x=history, ctx=ctx)
 
     if show_output:
         print("Starting transient solve until steady state detected")
@@ -432,6 +392,12 @@ def solve_transient_until_steady_state(circuit: Circuit,
         window = int(window_time / dt)
         if window < 1:
             raise ValueError("'window_time' is too small for the given 'dt'. It must be at least one timestep.")
+
+    _detector = registry.get(detector_id)(rel_tol=rel_tol,
+                                            abs_tol=abs_tol,
+                                            window=window, # type: ignore
+                                            after=after,
+                                            until=until)
 
     return solve_transient_until(circuit=circuit,
                                  dt=dt,

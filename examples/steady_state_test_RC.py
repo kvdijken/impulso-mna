@@ -20,7 +20,7 @@ print(circuit)
 
 t, v, i, _ = solve_transient_until_steady_state(circuit,
                                                dt=1e-3,
-                                               detector=Detector.CONSTANT,
+                                               detector_id=CONSTANT_STEADY_STATE,
                                                show_output=True,
                                                rel_tol=1e-5,
                                                window=1000)

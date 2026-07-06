@@ -31,7 +31,7 @@ if True:
                                                                    dt=5e-5,
                                                                    show_output=True,
                                                                    window_time = 2.5/_f,  # 2.5 periods of the input signal
-                                                                   detector=Detector.SUBSAMPLING,
+                                                                   detector_id=SUBSAMPLING_STEADY_STATE,
                                                                    until=None)
 else:
     t, v, i, transient_result = solve_transient_until_steady_state(circuit,
@@ -40,7 +40,7 @@ else:
                                                                 rel_tol=1e-1,
                                                                 window_time = 2/_f,
     #                                                               detector=Detector.PERIODIC,
-                                                                detector=Detector.SUBSAMPLING,
+                                                                detector_id=Detector.SUBSAMPLING,
                                                                 until=None)
 
 

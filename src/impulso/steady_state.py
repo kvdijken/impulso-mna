@@ -1,4 +1,5 @@
 # Implements steady state detector
+from enum import Enum
 
 from dataclasses import dataclass
 from abc import ABC, abstractmethod
@@ -16,29 +17,47 @@ from .components.component import Context
 type Signal = NDArray[np.float64] # Only 2D allowed
 
 
+CONSTANT_STEADY_STATE = "constant"
+PERIODIC_STEADY_STATE = "periodic"
+AUTO_STEADY_STATE = "auto"
+
+
+# Put it into a class for possible future functionality
 class Registry():
 
     _registry: Dict[str, Type[SteadyState]]
 
     def __init__(self):
-        pass
+        self._registry = {}
 
-    def register(self,
-                 name: str,
-                 cls: Type[SteadyState]) -> None:
-        self._registry[name] = cls
+    def register(self, cls: Type[SteadyState]) -> None:
+        if self._registry.get(cls.__id__) is not None:
+            raise ValueError(f"Class {cls} already registered as a steady state detector.")
+        self._registry[cls.__id__] = cls
 
-    def get(self, name: str) -> Type[SteadyState]:
-        return self._registry[name]
+    def get(self, id: str) -> Type[SteadyState]:
+        return self._registry[id]
 
-    
+
+
 class TransientResult(Protocol):
+    '''
+    Generic type for use during a transient simulation,
+    and to store results after a simulation to return
+    to the caller of the API function.
+    '''
+
     def stop(self) -> bool:
         '''Return True if the simulation should stop, False otherwise.'''
         ...
 
 
 class EndOfTimeResult(TransientResult):
+    '''
+    Result type for a transient simulation of a fixed
+    time period
+    '''
+
     _endoftime: bool = False
 
     def __init__(self, endoftime: bool):
@@ -92,6 +111,8 @@ class SteadyStateResult(TransientResult):
 
 class SteadyState(ABC):
 
+    __id__: str
+
     def __init__(self, *,
                  window: int = 100, # in samples
                  abs_tol: float = 1e-2, # absolute tolerance
@@ -119,6 +140,20 @@ class SteadyState(ABC):
         return x.shape[1] < self._after / ctx.dt + self._window
 
     def prerequisites_met(self, ctx: Context, x: Signal) -> Tuple[bool, SteadyStateResult]:
+        '''
+        Checks if all prerequisites are met to check for steady state detection:
+        - Has sufficient time passed to start (ctx.t >= self._after)?
+        - Have there been sufficient samples sinces time self._after?
+        - Isn't iut too late to check for steady state (ctx.t < self._until)?
+
+        A prefilled SteadyStateResult is also returned
+        - steady = False
+        - window = # of samples at this moment
+        - simulation_time = simulation time (in seconds)
+        - signals = # of signals measured
+        - too_soon = False, but True if it is too soon to detect (see above)
+        - too_late = False, but True if it is too late (see above)
+        '''
         if x.ndim != 2:
             raise ValueError("Expected a 2D array")
 
@@ -149,6 +184,8 @@ class SteadyState(ABC):
 
 class DCSteadyState(SteadyState):
 
+    __id__: str = CONSTANT_STEADY_STATE
+
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateResult:
         met, result = self.prerequisites_met(ctx, x)
         if met:
@@ -162,6 +199,8 @@ class DCSteadyState(SteadyState):
 
 
 class SteadyStateWithPeriodics(SteadyState):
+
+    __id__: str = PERIODIC_STEADY_STATE
 
     def _determine_period(self, x: Signal) -> Tuple[int, float]:
         '''
@@ -256,5 +295,11 @@ class SteadyStateWithPeriodics(SteadyState):
                 result.periods_checked = 2
                 result.correlation = correlation
         return result
+
+
+
+registry = Registry()
+registry.register(DCSteadyState)
+registry.register(SteadyStateWithPeriodics)
 
 
