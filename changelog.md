@@ -5,7 +5,9 @@
 - transient analysis changed, allows for user defined stop conditions
   like end of time period, steady state detected (DC or with periodics
   superimposed), or some other user defined condition
-  
+- rename the old DiracDeltaVoltageSource parameter voltage to area. This
+  better reflects the semantics of the parameter.
+
 
 ## [2.2.2] - 2026-06-25
 

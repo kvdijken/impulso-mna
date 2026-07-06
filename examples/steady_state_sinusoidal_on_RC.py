@@ -8,7 +8,7 @@ plt.rcParams['axes.xmargin'] = 0
 _v = 1
 _r1 = 100
 _r2 = 1
-_f = 3141
+_f = 31
 _c = 1e-3
 _vc = 10
 
