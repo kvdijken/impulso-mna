@@ -3,7 +3,8 @@
 
 import matplotlib.pyplot as plt
 
-from impulso import Circuit, Resistor, Inductor, MutualInductance, SinusoidalVoltageSource, solve_transient
+from impulso import Circuit, Resistor, Inductor, MutualInductance, SinusoidalVoltageSource
+from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -25,7 +26,7 @@ circuit.add_instruction(K1)
 
 print(circuit)
 
-time, voltages, currents, _ = solve_transient(circuit, t_stop=0.1, dt=1e-4, show_output=True)
+time, voltages, currents, _ = API_solve_transient_fixed_time(circuit, t_stop=0.1, dt=1e-4, show_output=True)
 # Plot the results
 plt.plot(time, voltages[1], label='Voltage across L1')
 plt.plot(time, voltages[2], label='Voltage across L2')

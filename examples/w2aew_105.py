@@ -4,6 +4,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from impulso import *
+from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -38,7 +39,7 @@ ckt.cshunt(1e-12)
 print(ckt)
 
 # Solve transient response
-t, v, i, _ = solve_transient(ckt, t_stop=4e-3, dt=1e-6, show_output=True)
+t, v, i, _ = API_solve_transient_fixed_time(ckt, t_stop=4e-3, dt=1e-6, show_output=True)
 
 # Define output node
 OUT = 4

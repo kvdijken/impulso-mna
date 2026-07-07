@@ -1,7 +1,8 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-from impulso import Circuit, NPN, Resistor, Capacitor, DCVoltageSource, SinusoidalVoltageSource, solve_transient
+from impulso import Circuit, NPN, Resistor, Capacitor, DCVoltageSource, SinusoidalVoltageSource
+from impulso.transient import *
 
 
 plt.rcParams['axes.xmargin'] = 0
@@ -28,7 +29,7 @@ circuit.add(C1, [2,3])
 
 print(circuit)
 
-t, v, c,_ = solve_transient(circuit, t_stop=0.005, dt=0.000005, show_output=True)
+t, v, c,_ = API_solve_transient_fixed_time(circuit, t_stop=0.005, dt=0.000005, show_output=True)
 
 fig, ax = plt.subplots()
 ax2 = ax.twinx()

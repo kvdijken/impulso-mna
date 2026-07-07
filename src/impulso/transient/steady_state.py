@@ -31,7 +31,7 @@ AUTO_STEADY_STATE = "auto"
 
 
 # Put it into a class for possible future functionality
-class Registry():
+class SteadyStateDetectorRegistry():
 
     _registry: Dict[str, Type[SteadyState]]
 
@@ -391,7 +391,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
 
 
 
-registry = Registry()
+registry = SteadyStateDetectorRegistry()
 registry.register(DCSteadyState)
 registry.register(SteadyStateWithPeriodics)
 

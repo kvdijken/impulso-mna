@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 
 from impulso import *
+from impulso.transient import *
 
 
 plt.rcParams['axes.xmargin'] = 0
@@ -15,7 +16,7 @@ circuit.add(R1,[1,0])
 
 print(circuit)
 
-time, voltages, currents, _ = solve_transient(circuit,2, 0.01, show_output=True)
+time, voltages, currents, _ = API_solve_transient_fixed_time(circuit,2, 0.01, show_output=True)
 plt.plot(time, voltages[1],'k')
 plt.xlabel('Time (s)')
 plt.ylabel('Voltage (V)')

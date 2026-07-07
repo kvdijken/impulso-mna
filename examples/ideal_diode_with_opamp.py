@@ -1,7 +1,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-from impulso import Circuit, Diode, Resistor, SinusoidalVoltageSource, Opamp, solve_transient
+from impulso import Circuit, Diode, Resistor, SinusoidalVoltageSource, Opamp
+from impulso.transient import *
 
 
 plt.rcParams['axes.xmargin'] = 0
@@ -27,7 +28,7 @@ print(circuit)
 
 stop = 0.005
 t = np.linspace(0, stop, 1000)
-t,v,c,_ = solve_transient(circuit,
+t,v,c,_ = API_solve_transient_fixed_time(circuit,
                          t_stop=stop,
                          dt=stop/1000,
                          show_output=True)

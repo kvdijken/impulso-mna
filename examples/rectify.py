@@ -1,7 +1,8 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-from impulso import Circuit, Diode, Resistor, Capacitor, SinusoidalVoltageSource, solve_transient
+from impulso import Circuit, Diode, Resistor, Capacitor, SinusoidalVoltageSource
+from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -18,7 +19,7 @@ circuit.add(C1, [2, 0])
 
 print(circuit)
 
-t, v, i,_ = solve_transient(circuit,t_stop=2, dt=0.001, show_output=True)
+t, v, i,_ = API_solve_transient_fixed_time(circuit,t_stop=2, dt=0.001, show_output=True)
 plt.plot(t, np.real(v[1]),'k--',lw=.75,label='Voltage at node 1')
 plt.plot(t, np.real(v[2]),'k',label='rectified at node 2')
 plt.xlabel('Time (s)')

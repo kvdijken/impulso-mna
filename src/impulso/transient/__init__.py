@@ -6,7 +6,7 @@ from .steady_state import (
     CONSTANT_STEADY_STATE,
     PERIODIC_STEADY_STATE,
     AUTO_STEADY_STATE,
-    Registry,
+    SteadyStateDetectorRegistry,
     registry,
     SteadyStateAnalysisStatus,
 )

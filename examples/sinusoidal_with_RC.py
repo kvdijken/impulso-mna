@@ -4,6 +4,7 @@ import numpy as np
 from quantiphy import Quantity
 
 from impulso import *
+from impulso.transient import *
 
 
 plt.rcParams['axes.xmargin'] = 0
@@ -20,7 +21,7 @@ circuit.add(C1,[2,0])
 
 print(circuit)
 
-time, voltages, currents, _ = solve_transient(circuit, 10, .01, show_output=True)
+time, voltages, currents, _ = API_solve_transient_fixed_time(circuit, 10, .01, show_output=True)
 plt.plot(time, np.real(voltages[2]),'k')
 plt.xlabel('Time (s)')
 plt.ylabel('Voltage (V)')

@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from impulso import *
-from impulso.steady_state import SteadyStateResult
+from impulso.transient import *
 
 # TODO Write test for inductor initial current, can take LC_tank.py for that
 
@@ -992,7 +992,7 @@ class Test_transient:
         circuit.add(V1,[0,1])
         circuit.add(R1,[1, 0])
         print(circuit)
-        time, nodes, comps, _ = solve_transient(circuit,t_stop=1, dt=1e-3)
+        time, nodes, comps, _ = API_solve_transient_fixed_time(circuit,t_stop=1, dt=1e-3)
         VR1 = nodes[1][0]
         assert(within(VR1,1,0.1))
 
@@ -1010,7 +1010,7 @@ class Test_transient:
         circuit.add(R1,[1, 2])
         circuit.add(C1,[2, 0])
         print(circuit)
-        time, nodes, comps = solve_transient(circuit,t_stop=0.01, dt=1e-4)
+        time, nodes, comps = API_solve_transient_fixed_time(circuit,t_stop=0.01, dt=1e-4)
         v = np.abs(nodes[2])
         # The voltage across the capacitor should be v*(1-exp(-t/t_rc))
         v_expected = v1 * (1 - np.exp(-time/t_rc))
@@ -1028,7 +1028,7 @@ class Test_transient:
         circuit.add(V1,[0,1])
         circuit.add(R1,[1, 0])
         print(circuit)
-        time, nodes, comps, _ = solve_transient(circuit,t_stop=1, dt=1e-3)
+        time, nodes, comps, _ = API_solve_transient_fixed_time(circuit,t_stop=1, dt=1e-3)
         IR1 = comps[R1.id][0]
         assert(within(IR1,0.001,0.1))
 

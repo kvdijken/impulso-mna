@@ -11,7 +11,8 @@ import matplotlib.pyplot as plt
 
 from quantiphy import Quantity
 
-from impulso import Circuit, Capacitor, Inductor, solve_transient, Resistor
+from impulso import Circuit, Capacitor, Inductor, Resistor
+from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -31,7 +32,7 @@ circuit.add(L1, [0, 2])
 print(circuit)
 
 t_stop = .001
-t, v, i,_ = solve_transient(circuit,t_stop=t_stop, dt=t_stop/5000, show_output=True)
+t, v, i,_ = API_solve_transient_fixed_time(circuit,t_stop=t_stop, dt=t_stop/5000, show_output=True)
 
 plt.plot(t, np.real(v[1]),'k',label='Voltage at node 1')
 plt.xlabel('Time (s)')

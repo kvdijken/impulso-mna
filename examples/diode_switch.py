@@ -6,11 +6,11 @@ from impulso import (
     Circuit,
     Diode,
     PulseVoltageSource,
-    solve_transient,
     Resistor,
     SinusoidalVoltageSource,
     Capacitor
 )
+from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -64,7 +64,7 @@ ckt.add(D3, [0, 5]) # clamping diode
 
 print(ckt)
 
-times, voltages, currents, _ = solve_transient(ckt, t_stop=stop, dt=dt, show_output=True)
+times, voltages, currents, _ = API_solve_transient_fixed_time(ckt, t_stop=stop, dt=dt, show_output=True)
 
 
 fig, ax = plt.subplots()

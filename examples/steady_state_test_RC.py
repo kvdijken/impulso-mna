@@ -2,6 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from impulso import *
+from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -18,7 +19,7 @@ circuit.add(R, [1,0])
 
 print(circuit)
 
-t, v, i, _ = solve_transient_until_steady_state(circuit,
+t, v, i, _ = API_solve_transient_until_steady_state(circuit,
                                                dt=1e-3,
                                                detector_id=CONSTANT_STEADY_STATE,
                                                show_output=True,
