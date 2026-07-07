@@ -26,24 +26,24 @@ type Signal = NDArray[np.float64] # Only 2D allowed
 
 
 CONSTANT_STEADY_STATE = "constant"
-PERIODIC_STEADY_STATE = "periodic"
+OSCILLATING_STEADY_STATE = "oscillating"
 AUTO_STEADY_STATE = "auto"
 
 
 # Put it into a class for possible future functionality
 class SteadyStateDetectorRegistry():
 
-    _registry: Dict[str, Type[SteadyState]]
+    _registry: Dict[str, Type[SteadyStateDetector]]
 
     def __init__(self):
         self._registry = {}
 
-    def register(self, cls: Type[SteadyState]) -> None:
+    def register(self, cls: Type[SteadyStateDetector]) -> None:
         if self._registry.get(cls.__id__) is not None:
             raise ValueError(f"Class {cls} already registered as a steady state detector.")
         self._registry[cls.__id__] = cls
 
-    def get(self, id: str) -> Type[SteadyState]:
+    def get(self, id: str) -> Type[SteadyStateDetector]:
         return self._registry[id]
 
 
@@ -90,7 +90,7 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
 
 
 
-class SteadyState(ABC):
+class SteadyStateDetector(ABC):
 
     __id__: str
 
@@ -163,7 +163,7 @@ class SteadyState(ABC):
 
 
 
-class DCSteadyState(SteadyState):
+class DCSteadyStateDetector(SteadyStateDetector):
 
     __id__: str = CONSTANT_STEADY_STATE
 
@@ -179,9 +179,9 @@ class DCSteadyState(SteadyState):
 
 
 
-class SteadyStateWithPeriodics(SteadyState):
+class OscillatingSteadyStateDetector(SteadyStateDetector):
 
-    __id__: str = PERIODIC_STEADY_STATE
+    __id__: str = OSCILLATING_STEADY_STATE
 
     def _determine_period(self, x: Signal) -> Tuple[int, float]:
         '''
@@ -299,7 +299,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
                                                   TransientAnalysisStatus
                                                   ]:
 
-    _detector: SteadyState
+    _detector: SteadyStateDetector
     _first_time: bool = True
     _capacitors: List[Capacitor]
     _inductors: List[Inductor]
@@ -392,7 +392,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
 
 
 registry = SteadyStateDetectorRegistry()
-registry.register(DCSteadyState)
-registry.register(SteadyStateWithPeriodics)
+registry.register(DCSteadyStateDetector)
+registry.register(OscillatingSteadyStateDetector)
 
 

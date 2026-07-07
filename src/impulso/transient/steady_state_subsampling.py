@@ -4,14 +4,14 @@ from scipy.signal import correlate, correlation_lags, find_peaks
 from scipy.interpolate import PchipInterpolator
 
 from ..components.component import Context
-from .steady_state import SteadyState, SteadyStateAnalysisStatus, Signal, registry
+from .steady_state import SteadyStateDetector, SteadyStateAnalysisStatus, Signal, registry
 
 
 SUBSAMPLING_STEADY_STATE = "subsampling"
 
 
-class SubsamplingDetector(SteadyState):
-    '''Steady state detector for periodic signals with subsampling'''
+class SubsamplingDetector(SteadyStateDetector):
+    '''Steady state detector for oscillating signals with subsampling'''
 
     __id__: str = SUBSAMPLING_STEADY_STATE
 
