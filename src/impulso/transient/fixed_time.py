@@ -1,0 +1,60 @@
+from enum import Enum
+from typing import Protocol, Tuple, Optional, Dict, Type, List
+import numpy as np
+from numpy.typing import NDArray
+
+from quantiphy import Quantity
+
+from ..components.component import Context, Component
+from ..components.capacitor import Capacitor
+from ..components.inductor import Inductor
+from .base import TransientAnalysisStatus
+from ..circuit import Circuit
+from ..acdc import Statistics, Current, Node
+from ..pivot import *
+from ..helpers import print_function_parameters
+from .until import API_solve_transient_until
+
+
+
+class FixedTimeAnalysisStatus(TransientAnalysisStatus):
+    '''
+    Status type for a transient simulation of a fixed
+    time period
+    '''
+
+    _endoftime: bool = False
+
+    def __init__(self, endoftime: bool):
+        self._endoftime = endoftime
+
+    def stop(self):
+        return self._endoftime
+
+
+def API_solve_transient_fixed_time(circuit: Circuit,
+                    t_stop: float,
+                    dt: float,
+                    show_output: bool = False,
+                    stats: Optional[Statistics] = None
+                    ) -> Tuple[NDArray,             # time
+                               Dict[Node,           # node
+                                    List[float]],   # voltage over time
+                               Dict[str|Component,  # component
+                                    List[Current]], # current over time
+                               TransientAnalysisStatus
+                               ]:
+
+    def endoftime(ctx: Context) -> TransientAnalysisStatus:
+        return FixedTimeAnalysisStatus(ctx.t + dt > t_stop)
+
+    if show_output:
+        print(f"Starting transient solve until t={t_stop}s:")
+        print("===========================================\n")
+        print_function_parameters()
+    return API_solve_transient_until(circuit=circuit,
+                                 dt=dt,
+                                 cond_fn=endoftime,
+                                 show_output=show_output,
+                                 stats=stats)
+

@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from impulso import *
+from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -26,21 +27,11 @@ circuit.add(C, [0,2])
 
 print(circuit)
 
-if True:
-    t, v, i, transient_result = solve_transient_until_steady_state(circuit,
-                                                                   dt=5e-5,
-                                                                   show_output=True,
-                                                                   window_time = 2.5/_f,  # 2.5 periods of the input signal
-                                                                   detector_id=SUBSAMPLING_STEADY_STATE,
-                                                                   until=None)
-else:
-    t, v, i, transient_result = solve_transient_until_steady_state(circuit,
-                                                                dt=1e-5,
+t, v, i, transient_result = API_solve_transient_until_steady_state(circuit,
+                                                                dt=5e-5,
                                                                 show_output=True,
-                                                                rel_tol=1e-1,
-                                                                window_time = 2/_f,
-    #                                                               detector=Detector.PERIODIC,
-                                                                detector_id=Detector.SUBSAMPLING,
+                                                                window_time = 2.5/_f,  # 2.5 periods of the input signal
+                                                                detector_id=SUBSAMPLING_STEADY_STATE,
                                                                 until=None)
 
 

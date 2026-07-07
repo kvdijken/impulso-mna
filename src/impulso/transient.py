@@ -10,7 +10,6 @@ import numpy as np
 from numpy.typing import NDArray
 from quantiphy import Quantity
 
-from .components.component import *
 from .components.capacitor import Capacitor
 from .components.inductor import Inductor
 from .sources.source import *
@@ -18,7 +17,7 @@ from .acdc import Solver_ACDC, Statistics, Statistics, Voltages, Currents, Time,
 from .circuit import Circuit
 from .pivot import transpose_dicts
 from .helpers import print_function_parameters
-from .steady_state import TransientResult, EndOfTimeResult, SteadyStateResult, SteadyState, DCSteadyState, SteadyStateWithPeriodics, registry
+from .steady_state import TransientResult, FixedTimeResult, SteadyStateResult, SteadyState, DCSteadyState, SteadyStateWithPeriodics, registry
 from .steady_state_subsampling import SubsamplingDetector
 
 
@@ -247,7 +246,7 @@ class Solver_Transient(Solver_ACDC):
                         print(f"Linear algebra error at time {self.ctx.t}: {e}")
                     time_ = time_[:len(self.ctx.voltage_history)] # pyright: ignore[reportAttributeAccessIssue]
 
-        return time_, voltages_, currents_, transient_result
+        return time_, voltages_, currents_, transient_result # type: ignore
 
 
 def solve_transient_until(circuit: Circuit,
@@ -264,7 +263,10 @@ def solve_transient_until(circuit: Circuit,
                                     ]:
     solver = Solver_Transient(circuit, dt=dt)
     with Statistics(show=show_output,owner=stats) as _stats:
-        _t, _v, _c, result = solver.solve_until(cond_fn=cond_fn, show_output=show_output,dt=dt,stats=_stats)
+        _t, _v, _c, result = solver.solve_until(cond_fn=cond_fn,
+                                                show_output=show_output,
+                                                dt=dt,
+                                                stats=_stats)
         _v = transpose_dicts(_v)
         _c = transpose_dicts(_c)
     return np.array(_t), _v, _c, result
@@ -284,7 +286,7 @@ def solve_transient(circuit: Circuit,
                                ]:
 
     def endoftime(ctx: Context) -> TransientResult:
-        return EndOfTimeResult(ctx.t + dt > t_stop)
+        return FixedTimeResult(ctx.t + dt > t_stop)
 
     if show_output:
         print(f"Starting transient solve until t={t_stop}s:")

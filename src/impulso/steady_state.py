@@ -52,7 +52,7 @@ class TransientResult(Protocol):
         ...
 
 
-class EndOfTimeResult(TransientResult):
+class FixedTimeResult(TransientResult):
     '''
     Result type for a transient simulation of a fixed
     time period
