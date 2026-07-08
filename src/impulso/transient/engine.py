@@ -160,3 +160,7 @@ class Solver_Transient(Solver_ACDC):
         return time_, voltages_, currents_, transient_result # type: ignore
 
 
+
+def API_copy_state(circuit: Circuit) -> None:
+    pass
+

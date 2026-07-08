@@ -3,11 +3,11 @@ import numpy as np
 from scipy.signal import correlate, correlation_lags, find_peaks
 from scipy.interpolate import PchipInterpolator
 
-from ..components.component import Context
-from .steady_state import SteadyStateDetector, SteadyStateAnalysisStatus, Signal, registry
+from ...components.component import Context
+from .steady_state_detector import SteadyStateDetector, SteadyStateAnalysisStatus, Signal, registry
 
 
-SUBSAMPLING_STEADY_STATE = "subsampling"
+SUBSAMPLING_STEADY_STATE = "subsampling_detector"
 
 
 class SubsamplingDetector(SteadyStateDetector):
@@ -19,7 +19,7 @@ class SubsamplingDetector(SteadyStateDetector):
     def _determine_period(self, x: Signal) -> Tuple[float, float]:
         '''
                                                     ^^^ samples
-                                                            ^^^ auto correlation
+                                                           ^^^ auto correlation
 
         Determine the period of the signal using autocorrelation.
         Returns the period in samples (can be fractional) and
@@ -89,53 +89,41 @@ class SubsamplingDetector(SteadyStateDetector):
             # Try to determine the period of the signal
             period, correlation = self._determine_period(tail) # period is in samples (can be fractional), not seconds
 
-            # TODO: maybe report as no period detected?
-            if period == 0:
-                # No period found, treat as DC
-                std = np.std(tail,axis=1)
-                result.steady = np.all(std < self._rel_tol) # pyright: ignore
-                result.relative_error = np.max(std)
-            elif period > self._window // 2:
-                # Period is too long, treat as DC
-                std = np.std(tail,axis=1)
-                result.steady = np.all(std < self._rel_tol) # pyright: ignore
-                result.relative_error = np.max(std)
-            else:
-                # Compare the last period with the previous period
-                # If the difference is below tolerance, we are in
-                # steady state
+            # Compare the last period with the previous period
+            # If the difference is below tolerance, we are in
+            # steady state
 
-                # period is a subsampled period
-                t = np.arange(tail.shape[1]) # time axis, 1D
+            # period is a subsampled period
+            t = np.arange(tail.shape[1]) # time axis, 1D
 
-                # Create a function to calculate the signal in
-                # the previous period at subsample times.
-                interp_fn = PchipInterpolator(t, tail, axis=1)
+            # Create a function to calculate the signal in
+            # the previous period at subsample times.
+            interp_fn = PchipInterpolator(t, tail, axis=1)
 
-                # Only compare the parts of the signal where both
-                # signals are inside the original window, so no
-                # extrapolation occurs.
-                valid = t >= period
+            # Only compare the parts of the signal where both
+            # signals are inside the original window, so no
+            # extrapolation occurs.
+            valid = t >= period
 
-                # Create the shifted signal (previous period)
-                # at subsample intervals, within the valid range
-                prev = interp_fn(t[valid] - period)
+            # Create the shifted signal (previous period)
+            # at subsample intervals, within the valid range
+            prev = interp_fn(t[valid] - period)
 
-                # Last period within the valid range
-                last = tail[:,valid]
+            # Last period within the valid range
+            last = tail[:,valid]
 
-                # Check if the shifted previous period and the
-                # last period (only in valid range) overlap
+            # Check if the shifted previous period and the
+            # last period (only in valid range) overlap
 
-                diff_abs = np.abs(last - prev)
-                rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
-                relative_error = np.abs(diff_abs) / np.maximum(rms_last, 1e-12) # protect against divbyzero
+            diff_abs = np.abs(last - prev)
+            rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
+            relative_error = np.abs(diff_abs) / np.maximum(rms_last, 1e-12) # protect against divbyzero
 
-                result.relative_error = np.max(relative_error)
-                result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
-                result.estimated_period = period * ctx.dt
-                result.periods_checked = 2
-                result.correlation = correlation
+            result.relative_error = np.max(relative_error)
+            result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
+            result.estimated_period = period * ctx.dt
+            result.periods_checked = 2
+            result.correlation = correlation
         return result
 
 

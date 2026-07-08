@@ -2,10 +2,12 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from impulso import *
+from impulso.transient import API_solve_transient_until_steady_state, SUBSAMPLING_STEADY_STATE, MEAN_STEADY_STATE
 
 plt.rcParams['axes.xmargin'] = 0
 
 
+i1 = 1e-3 # stimulus current
 l1 = 1e-6
 l2 = 1.25e-6
 l3 = 1.25e-6
@@ -21,7 +23,7 @@ k = 0.15
 
 
 def make(f: float) -> Circuit:
-    I1 = SinusoidalCurrentSource(amplitude=1e-3, frequency=f, id='I1')
+    I1 = SinusoidalCurrentSource(amplitude=i1, frequency=f, id='I1')
     L1 = Inductor(inductance=l1, id='L1')
     L2 = Inductor(inductance=l2, id='L2')
     L3 = Inductor(inductance=l3, id='L3')
@@ -59,16 +61,19 @@ def make(f: float) -> Circuit:
     return circuit
 
 
+tol=1e-4
+
 f = 10.7e6
 circuit = make(f)
 print(circuit)
 
-if False:
-    t, v, i = solve_transient(circuit, t_stop=.2e-5, dt=1e-9, show_output=True)
-    t, v, i = solve_transient(circuit, t_stop=.2e-5, dt=1e-9, show_output=True)
-else:
-    t, v, i, _ = solve_transient(circuit, t_stop=.2e-3, dt=1e-9, show_output=True)
-    t, v, i, _ = solve_transient(circuit, t_stop=.2e-3, dt=1e-9, show_output=True)
+t, v, i, _ = API_solve_transient_until_steady_state(circuit,
+                                                    detector_id=MEAN_STEADY_STATE,
+                                                    dt=1e-8,
+                                                    window_time=1e-4,
+                                                    rel_tol=tol,
+                                                    abs_tol=tol,
+                                                    show_output=True)
 
 plt.plot(t,v[5],'k')
 plt.grid()

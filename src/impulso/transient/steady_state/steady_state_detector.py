@@ -2,35 +2,31 @@
 # Two detectors are implemented here
 # - for DC
 # - for oscillating circuit (may be on top of DC)
+#
+# API function: API_solve_transient_until_steady_state
 
-from enum import Enum
 from dataclasses import dataclass
 from abc import ABC, abstractmethod
 from typing import Tuple, Optional, Dict, Type, List
 import numpy as np
 from numpy.typing import NDArray
-from scipy.signal import correlate, correlation_lags, find_peaks
 
 from quantiphy import Quantity
 
-from ..components.component import Context, Component
-from ..components.capacitor import Capacitor
-from ..components.inductor import Inductor
-from .base import TransientAnalysisStatus
-from ..circuit import Circuit
-from ..acdc import Statistics, Current, Node
-from ..pivot import *
-from ..helpers import print_function_parameters
-from .until import API_solve_transient_until
+from ...components.component import Context, Component
+from ...components.capacitor import Capacitor
+from ...components.inductor import Inductor
+from ..base import TransientAnalysisStatus
+from ...circuit import Circuit
+from ...acdc import Statistics, Current, Node
+from ...pivot import *
+from ...helpers import print_function_parameters
+from ..until import API_solve_transient_until
 
 
 
 type Signal = NDArray[np.float64] # Only 2D allowed
 
-
-CONSTANT_STEADY_STATE = "constant"
-OSCILLATING_STEADY_STATE = "oscillating"
-AUTO_STEADY_STATE = "auto"
 
 
 # Put it into a class for possible future functionality
@@ -123,7 +119,10 @@ class SteadyStateDetector(ABC):
         # second dimension is time
         return x.shape[1] < self._after / ctx.dt + self._window
 
-    def prerequisites_met(self, ctx: Context, x: Signal) -> Tuple[bool, SteadyStateAnalysisStatus]:
+    def prerequisites_met(self,
+                          ctx: Context,
+                          x: Signal,
+                          status_class: Type[SteadyStateAnalysisStatus] = SteadyStateAnalysisStatus) -> Tuple[bool, SteadyStateAnalysisStatus]:
         '''
         Checks if all prerequisites are met to check for steady state detection:
         - Has sufficient time passed to start (ctx.t >= self._after)?
@@ -143,18 +142,18 @@ class SteadyStateDetector(ABC):
 
         # Check if the prerequisites for steady state detection are met
         if self.too_soon(ctx) or self.insufficient_data(ctx, x):
-            return False, SteadyStateAnalysisStatus(window=self._window,
-                                            simulation_time=ctx.t,
-                                            signals=x.shape[0],
-                                            too_soon=True)
+            return False, status_class(window=self._window,
+                                                    simulation_time=ctx.t,
+                                                    signals=x.shape[0],
+                                                    too_soon=True)
         if self.too_late(ctx):
-            return False, SteadyStateAnalysisStatus(window=self._window,
-                                            simulation_time=ctx.t,
-                                            signals=x.shape[0],
-                                            too_late=True)
-        return True, SteadyStateAnalysisStatus(window=self._window,
-                                       simulation_time=ctx.t,
-                                       signals=x.shape[0])
+            return False, status_class(window=self._window,
+                                                    simulation_time=ctx.t,
+                                                    signals=x.shape[0],
+                                                    too_late=True)
+        return True, status_class(window=self._window,
+                                               simulation_time=ctx.t,
+                                               signals=x.shape[0])
 
     @abstractmethod
     def steady_state(self,
@@ -166,124 +165,12 @@ class SteadyStateDetector(ABC):
 
 
 
-class DCSteadyStateDetector(SteadyStateDetector):
-    '''
-    Implements a steady state detector to check for DC
-    steady state. Oscillations are not allowed for this
-    detector.
-    '''
-
-    __id__: str = CONSTANT_STEADY_STATE
-
-    def steady_state(self, x: Signal, ctx: Context) -> SteadyStateAnalysisStatus:
-        met, result = self.prerequisites_met(ctx, x)
-        if met:
-            tail = x[:,-self._window:]
-            std = np.std(tail,axis=1)
-            result.steady = np.all(std < self._rel_tol) # pyright: ignore
-            result.relative_error = np.max(std) # TODO: Is this correct?
-        return result
-
-
-
-
-class OscillatingSteadyStateDetector(SteadyStateDetector):
-
-    __id__: str = OSCILLATING_STEADY_STATE
-
-    def _determine_period(self, x: Signal) -> Tuple[int, float]:
-        '''
-        Determine the period of the signal using autocorrelation.
-        Returns the period in samples and the correlation at that period.
-        If no period is found, returns (0, 0.0).
-        '''
-
-        # Determine the period of the signal using autocorrelation
-
-        # Prepare a auto correlation matrix
-        corr = np.zeros(2*len(x[0])-1)
-
-        # Calculate the autocorrelation for each relevant signal (each row of x)
-        # and sum them up to get a combined autocorrelation
-        for i in range(x.shape[0]):
-            # Remove the mean because the DC component otherwise
-            # dominates the autocorrelation and can obscure the
-            # periodic structure.
-            y = x[i] - np.mean(x[i])
-            # Normalize the signal to have unit variance to avoid scaling issues
-            y /= np.std(y) if np.std(y) != 0 else 1
-            # Add the autocorrelation of the current signal to the combined
-            # autocorrelation
-            c = correlate(y, y, mode='full')
-            corr += c
-
-        lags = correlation_lags(self._window, self._window)
-
-        # Keep only positive lags
-        mask = lags > 0
-        corr_pos = corr[mask]
-        lags_pos = lags[mask]
-
-        # Find peaks in the correlation
-        peaks, _ = find_peaks(corr_pos)
-
-        if peaks.size == 0:
-            # No peaks found, treat as DC
-            return 0, 0.0
-
-        # Noise in the signal may cause peaks as well.
-        # Find the largest non-zero peak, that will
-        # give us the period
-        i = peaks[np.argmax(corr_pos[peaks])]
-        period_samples = lags_pos[i]
-
-        # Calculate the correlation at the detected period
-        correlation = corr_pos[i] / np.max(corr_pos)
-
-        return period_samples, correlation # type: ignore
-
-
-
-    def steady_state(self, x: Signal, ctx: Context) -> SteadyStateAnalysisStatus:
-        met, result = self.prerequisites_met(ctx, x)
-        if met:
-            # Get the data to test for steady state
-            tail = x[:,-self._window:]
-
-            # Try to determine the period of the signal
-            period, correlation = self._determine_period(tail) # period is in samples, not seconds
-
-            # TODO: maybe report as no period detected?
-            if period == 0:
-                # No period found, treat as DC
-                std = np.std(tail,axis=1)
-                result.steady = np.all(std < self._rel_tol) # pyright: ignore
-                result.relative_error = np.max(std)
-            elif period > self._window // 2:
-                # Period is too long, treat as DC
-                std = np.std(tail,axis=1)
-                result.steady = np.all(std < self._rel_tol) # pyright: ignore
-                result.relative_error = np.max(std)
-            else:
-                # Compare the last period with the previous period
-                # If the difference is below tolerance, we are in
-                # steady state
-                last = tail[:,-period:]
-                prev = tail[:,-2*period:-period]
-                diff_abs = np.abs(last - prev)
-
-                result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
-                result.relative_error = np.max(diff_abs)
-                result.estimated_period = period * ctx.dt
-                result.periods_checked = 2
-                result.correlation = correlation
-        return result
-
 
 
 def API_solve_transient_until_steady_state(circuit: Circuit,
                                        dt: float,
                                        *,
+                                       save_state: bool = False,
                                        show_output: bool = False,
                                        stats: Optional[Statistics] = None,
                                        detector_id: str,
@@ -390,6 +277,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
 
     return API_solve_transient_until(circuit=circuit,
                                      dt=dt,
+                                     save_state=save_state,
                                      cond_fn=steady_state,
                                      show_output=show_output,
                                      stats=stats)
@@ -397,7 +285,5 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
 
 
 registry = SteadyStateDetectorRegistry()
-registry.register(DCSteadyStateDetector)
-registry.register(OscillatingSteadyStateDetector)
 
 

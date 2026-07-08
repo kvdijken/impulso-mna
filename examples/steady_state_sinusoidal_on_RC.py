@@ -28,11 +28,11 @@ circuit.add(C, [0,2])
 print(circuit)
 
 t, v, i, transient_result = API_solve_transient_until_steady_state(circuit,
-                                                                dt=5e-5,
-                                                                show_output=True,
-                                                                window_time = 2.5/_f,  # 2.5 periods of the input signal
-                                                                detector_id=SUBSAMPLING_STEADY_STATE,
-                                                                until=None)
+                                                                   dt=5e-5,
+                                                                   show_output=True,
+                                                                   window_time = 2.5/_f,  # 2.5 periods of the input signal
+                                                                   detector_id=SUBSAMPLING_STEADY_STATE,
+                                                                   until=None)
 
 
 print("\n" + str(transient_result))
@@ -44,4 +44,3 @@ plt.xlabel('Time (s)')
 plt.ylabel(f'$V_C$ (V)')
 plt.grid()
 plt.show()
-

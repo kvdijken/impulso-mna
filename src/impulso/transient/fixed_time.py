@@ -29,19 +29,19 @@ class FixedTimeAnalysisStatus(TransientAnalysisStatus):
     Status type for a transient simulation of a fixed
     time period
     '''
+    _is_at_endoftime: bool = False
 
-    _endoftime: bool = False
+    def __init__(self, is_at_endoftime: bool):
+        self._is_at_endoftime = is_at_endoftime
 
-    def __init__(self, endoftime: bool):
-        self._endoftime = endoftime
-
-    def should_stop(self):
-        return self._endoftime
+    def should_stop(self) -> bool:
+        return self._is_at_endoftime
 
 
 def API_solve_transient_fixed_time(circuit: Circuit,
                     t_stop: float,
                     dt: float,
+                    save_state: bool = False,
                     show_output: bool = False,
                     stats: Optional[Statistics] = None
                     ) -> Tuple[NDArray,             # time
@@ -61,6 +61,7 @@ def API_solve_transient_fixed_time(circuit: Circuit,
         print_function_parameters()
     return API_solve_transient_until(circuit=circuit,
                                  dt=dt,
+                                 save_state=save_state,
                                  cond_fn=endoftime,
                                  show_output=show_output,
                                  stats=stats)

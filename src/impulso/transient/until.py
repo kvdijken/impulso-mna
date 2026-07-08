@@ -19,6 +19,7 @@ from ..helpers import print_function_parameters
 def API_solve_transient_until(circuit: Circuit,
                           dt: float,
                           cond_fn: Callable[[Context], TransientAnalysisStatus],
+                          save_state: bool = False,
                           show_output: bool = False,
                           stats: Optional[Statistics] = None
                           ) -> Tuple[NDArray,             # time
@@ -37,6 +38,7 @@ def API_solve_transient_until(circuit: Circuit,
         _t, _v, _c, result = solver.solve_until(cond_fn=cond_fn,
                                                 show_output=show_output,
                                                 dt=dt,
+                                                save_state=save_state,
                                                 stats=_stats)
         _v = transpose_dicts(_v)
         _c = transpose_dicts(_c)
