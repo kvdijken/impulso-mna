@@ -13,7 +13,6 @@ class DCVoltageSource(VoltageSource, Stamper, HasAdmittance):
     def __component_typename__(self) -> str:
         return "DCVS"
 
-    # TODO: create test
     def admittance(self, s: Optional[complex] = None) -> complex:
         """Calculate admittance (1/impedance) for AC analysis."""
         return LARGE_CONDUCTANCE

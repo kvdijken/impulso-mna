@@ -1,10 +1,12 @@
 # Implements steady state detector
+# Two detectors are implemented here
+# - for DC
+# - for oscillating circuit (may be on top of DC)
 
 from enum import Enum
 from dataclasses import dataclass
 from abc import ABC, abstractmethod
-from statistics import correlation
-from typing import Protocol, Tuple, Optional, Dict, Type, List
+from typing import Tuple, Optional, Dict, Type, List
 import numpy as np
 from numpy.typing import NDArray
 from scipy.signal import correlate, correlation_lags, find_peaks
@@ -300,14 +302,17 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
                                                   ]:
 
     _detector: SteadyStateDetector
-    _first_time: bool = True
-    _capacitors: List[Capacitor]
-    _inductors: List[Inductor]
-    _rows: int
-    _nodes: List[Tuple[Node,Node]]
+    _first_time: bool = True # flag for first time initialisation
+    _capacitors: List[Capacitor] # all capacitors in the circuit
+    _inductors: List[Inductor] # all inductors in the circuit
+    _rows: int # sum of the number of capacitors and inductors, to build a history array
+    _nodes: List[Tuple[Node,Node]] # capacitor nodes, used to calculate cap voltage history
     _current_history: List[int] # augmented index for the inductors
 
     def initialise(ctx: Context) -> None:
+        ''' One time initialisation for the steady state detector.
+        Collects all capacitors and inductors, and creates a
+        nodes-list for all capacitor nodes.'''
         nonlocal _capacitors, _inductors, _rows, _nodes, _current_history
 
         # Collect all capacitors and inductors
@@ -378,16 +383,16 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
             raise ValueError("'window_time' is too small for the given 'dt'. It must be at least one timestep.")
 
     _detector = registry.get(detector_id)(rel_tol=rel_tol,
-                                            abs_tol=abs_tol,
-                                            window=window, # type: ignore
-                                            after=after,
-                                            until=until)
+                                          abs_tol=abs_tol,
+                                          window=window, # type: ignore
+                                          after=after,
+                                          until=until)
 
     return API_solve_transient_until(circuit=circuit,
-                                 dt=dt,
-                                 cond_fn=steady_state,
-                                 show_output=show_output,
-                                 stats=stats)
+                                     dt=dt,
+                                     cond_fn=steady_state,
+                                     show_output=show_output,
+                                     stats=stats)
 
 
 

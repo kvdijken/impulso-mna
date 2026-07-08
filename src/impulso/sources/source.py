@@ -45,21 +45,5 @@ class VoltageSource(PowerSource):
     def augments(self, ctx: Context):
         return True
 
-    @abc.abstractmethod
-    def stamp(self,
-              x: Dict[int, float],             # previous node voltages
-              Y: Dict[Tuple[int, int], float], # admittance matrix
-              z: Dict[int, float],             # RHS vector
-              s: complex = 0                   # complex frequency
-              ):
-        pass
-
-    @abc.abstractmethod
-    def current(self,
-                x: Dict[int, float], # solution vector
-                idx_query_fn: Callable # function to query indices
-                ) -> complex:
-        pass
-
 
 
