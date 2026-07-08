@@ -17,7 +17,6 @@ LARGE_CONDUCTANCE = 1e12
 
 class Stamper(Protocol):
     def stamp(self,
-#              circuit: Circuit, # TODO This parameter possibly should be removed
               ctx: Context):
         ...
 
