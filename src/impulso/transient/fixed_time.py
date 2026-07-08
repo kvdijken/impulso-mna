@@ -1,3 +1,10 @@
+'''
+This module provides a transient analysis status object type for
+use in a fixed time transient analysis. Also a public API
+function for doing a transient analysis is here.
+'''
+
+
 from enum import Enum
 from typing import Protocol, Tuple, Optional, Dict, Type, List
 import numpy as np
@@ -28,7 +35,7 @@ class FixedTimeAnalysisStatus(TransientAnalysisStatus):
     def __init__(self, endoftime: bool):
         self._endoftime = endoftime
 
-    def stop(self):
+    def should_stop(self):
         return self._endoftime
 
 

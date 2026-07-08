@@ -140,7 +140,7 @@ class Solver_Transient(Solver_ACDC):
                         for comp in self.components:
                             comp.update_state(self.ctx)
                         transient_result = cond_fn(self.ctx)
-                        stop = transient_result.stop()
+                        stop = transient_result.should_stop()
                     if save_state:
                         # Save the current solution for the next transient simulation
                         # as a new initial for all components (which carry state).

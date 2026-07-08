@@ -1,3 +1,10 @@
+'''
+This module provides a public API method for doing a
+transient analysis with stop condition provided by
+the user given function. This stop condition can
+be anything.
+'''
+
 from typing import Callable, Dict, List
 
 from .base import TransientAnalysisStatus

@@ -1,4 +1,5 @@
 # Implements steady state detector
+
 from enum import Enum
 from dataclasses import dataclass
 from abc import ABC, abstractmethod
@@ -67,7 +68,7 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
     estimated_period: float | str = "N\\A" # in seconds, not samples
     periods_checked: int | str = "N\\A" # number of periods checked
 
-    def stop(self) -> bool:
+    def should_stop(self) -> bool:
         return self.steady or self.too_late
 
     def __str__(self) -> str:

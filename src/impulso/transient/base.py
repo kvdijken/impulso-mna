@@ -23,14 +23,17 @@ from ..helpers import print_function_parameters
 
 class TransientAnalysisStatus(Protocol):
     '''
-    Generic type for use during a transient simulation,
-    and to store results after a simulation to return
+    Generic type for use during a transient simulation.
+    It has a should_stop() method to tell the transient
+    analysis to stop its process.
+    It can also store results after a simulation to return
     to the caller of the API function.
     '''
 
-    def stop(self) -> bool:
+    def should_stop(self) -> bool:
         '''Return True if the simulation should stop, False otherwise.'''
         ...
+
 
 
 class ProgressReporter:
