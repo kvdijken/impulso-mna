@@ -165,6 +165,11 @@ class SteadyStateDetector(ABC):
 
 
 class DCSteadyStateDetector(SteadyStateDetector):
+    '''
+    Implements a steady state detector to check for DC
+    steady state. Oscillations are not allowed for this
+    detector.
+    '''
 
     __id__: str = CONSTANT_STEADY_STATE
 
@@ -192,23 +197,18 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
         '''
 
         # Determine the period of the signal using autocorrelation
-        # side-effect: x will be changed!
 
-        # The unit of the period is samples, not seconds. To convert
-        # to seconds, multiply by dt.
-
-        # Remove the mean because the DC component otherwise
-        # dominates the autocorrelation and can obscure the
-        # periodic structure.
-        x -= np.mean(x)
-
+        # Prepare a auto correlation matrix
         corr = np.zeros(2*len(x[0])-1)
 
         # Calculate the autocorrelation for each relevant signal (each row of x)
         # and sum them up to get a combined autocorrelation
         for i in range(x.shape[0]):
+            # Remove the mean because the DC component otherwise
+            # dominates the autocorrelation and can obscure the
+            # periodic structure.
+            y = x[i] - np.mean(x[i])
             # Normalize the signal to have unit variance to avoid scaling issues
-            y = x[i]
             y /= np.std(y) if np.std(y) != 0 else 1
             # Add the autocorrelation of the current signal to the combined
             # autocorrelation
@@ -232,11 +232,11 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
         # Noise in the signal may cause peaks as well.
         # Find the largest non-zero peak, that will
         # give us the period
-        best_peak = peaks[np.argmax(corr_pos[peaks])]
-        period_samples = lags_pos[best_peak]
+        i = peaks[np.argmax(corr_pos[peaks])]
+        period_samples = lags_pos[i]
 
         # Calculate the correlation at the detected period
-        correlation = corr_pos[best_peak] / np.max(corr_pos)
+        correlation = corr_pos[i] / np.max(corr_pos)
 
         return period_samples, correlation # type: ignore
 
@@ -266,13 +266,12 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
                 # Compare the last period with the previous period
                 # If the difference is below tolerance, we are in
                 # steady state
-                last_period = tail[:,-period:]
-                prev_period = tail[:,-2*period:-period]
-                diff = np.abs(last_period - prev_period)
-                result.steady = np.all(diff < self._rel_tol) # pyright: ignore
+                last = tail[:,-period:]
+                prev = tail[:,-2*period:-period]
+                diff_abs = np.abs(last - prev)
 
-
-                result.relative_error = np.max(diff)
+                result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
+                result.relative_error = np.max(diff_abs)
                 result.estimated_period = period * ctx.dt
                 result.periods_checked = 2
                 result.correlation = correlation

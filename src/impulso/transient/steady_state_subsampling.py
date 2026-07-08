@@ -18,8 +18,12 @@ class SubsamplingDetector(SteadyStateDetector):
 
     def _determine_period(self, x: Signal) -> Tuple[float, float]:
         '''
+                                                    ^^^ samples
+                                                            ^^^ auto correlation
+
         Determine the period of the signal using autocorrelation.
-        Returns the period in samples and the correlation at that period.
+        Returns the period in samples (can be fractional) and
+        the correlation at that period.
         If no period is found, returns (0, 0.0).
         '''
 
@@ -76,18 +80,6 @@ class SubsamplingDetector(SteadyStateDetector):
         return period_samples, correlation # type: ignore
 
 
-    def steady(self,
-               last: Signal,
-               prev: Signal) -> bool:
-        '''
-        Small signals mostly use the absolute term.
-        Large signals mostly use the relative term.
-        '''
-        diff_abs = np.abs(last - prev)
-        rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
-        return np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
-
-
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateAnalysisStatus:
         met, result = self.prerequisites_met(ctx, x)
         if met:
@@ -95,7 +87,7 @@ class SubsamplingDetector(SteadyStateDetector):
             tail = x[:,-self._window:]
 
             # Try to determine the period of the signal
-            period, correlation = self._determine_period(tail) # period is in samples, not seconds
+            period, correlation = self._determine_period(tail) # period is in samples (can be fractional), not seconds
 
             # TODO: maybe report as no period detected?
             if period == 0:
