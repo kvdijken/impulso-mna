@@ -139,8 +139,7 @@ class BJT(CompoundComponent, BJTLike):
     def before_add(self,
                    circuit: Circuit,
                    nodes: Tuple[Node, ...]
-                   ) -> Tuple[bool, bool]:
-        #                     ^add  ^current
+                   ) -> bool:
         e = nodes[self.__emitter]
         b = nodes[self.__base]
         c = nodes[self.__collector]
@@ -217,9 +216,8 @@ class BJT(CompoundComponent, BJTLike):
         self.cbe_cap = Capacitor(self.cbe, id=f"{self.id}_Cbe")
         circuit.add(self.cbe_cap, [self._b0,self._e0])
 
-        return False, True
+        return False
         # False: do not add this BJT itself
-        # True: does deliver current info
 
     def current(self, ctx: Context) -> Tuple[complex,complex,complex]:
         # All currents positive going out of the terminal

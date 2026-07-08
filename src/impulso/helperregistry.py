@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Dict, List, Protocol, Type, TYPE_CHECKING
+from typing import Dict, List, Protocol, Type, TYPE_CHECKING, Optional
 from collections import defaultdict
 
 from .components.component import Context, Stamper
@@ -25,7 +25,7 @@ class Factory(Protocol):
 
     def create_helper(self,
                       circuit: Circuit,
-                      ctx: Context) -> Helper:
+                      ctx: Context) -> Optional[Helper]:
         ...
 
 

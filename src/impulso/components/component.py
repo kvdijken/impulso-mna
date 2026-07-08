@@ -17,7 +17,7 @@ LARGE_CONDUCTANCE = 1e12
 
 class Stamper(Protocol):
     def stamp(self,
-              circuit: Circuit, # TODO This parameter possibly should be removed
+#              circuit: Circuit, # TODO This parameter possibly should be removed
               ctx: Context):
         ...
 
@@ -26,7 +26,7 @@ class Stamper(Protocol):
 class HasAdmittance(Protocol):
 
     @abc.abstractmethod
-    def admittance(self):
+    def admittance(self) -> complex:
         pass
 
 
@@ -145,7 +145,7 @@ class Component(CircuitItem):
         return True
 
     @abc.abstractmethod
-    def current(self, ctx: Context) -> Tuple[complex, ...]:
+    def current(self, ctx: Context) -> complex | Tuple[complex, ...]:
         pass
 
     def before_add(self,
