@@ -75,7 +75,7 @@ def test():
                                                         window_time=1e-5,
                                                         rel_tol=tol,
                                                         abs_tol=tol,
-                                                        show_output=False)
+                                                        show_output=True)
     plt.plot(t,v[5],'k')
     plt.grid()
     plt.xlabel('Time (s)')

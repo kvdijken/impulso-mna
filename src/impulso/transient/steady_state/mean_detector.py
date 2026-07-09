@@ -31,7 +31,6 @@ class MeanSteadyStateDetector(SteadyStateDetector):
             mean_last = np.mean(x[:,-half:])
             mean_prev = np.mean(x[:,-2*half:-half])
             mean_diff = np.abs(mean_last - mean_prev)
-            print(mean_diff)
             result.steady = mean_diff < self._abs_tol
             result.relative_error = mean_diff / mean_last
             result.mean = mean_last # type: ignore

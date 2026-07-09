@@ -211,10 +211,13 @@ def i_pivot(data: list[Currents] # list[component -> component current]
 
 
 def transpose_dicts(data: List[Dict[K,Any]],
-                    keys: Optional[Set[K]] = None # keys to transpose, or all if None
+                    keys: Optional[Set[K]] = None, # keys to transpose, or all if None
+                    last: Optional[int] = None # only the last data items or all if None
                     ) -> Dict[K,List[Any]]:
     if keys is None:
         keys = data[0].keys() # type: ignore
+    if last is not None and last < len(data):
+        data = data[:-last]
     return {k: [d[k] for d in data] for k in keys} # type: ignore
 
 

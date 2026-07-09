@@ -234,7 +234,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
         nonlocal _first_time, _detector, _rows, _flattened_nodes
 
         # TODO: do not do anything if prerequisites are not met. What to return?
-        
+
         if _first_time:
             # We cannot initialise earlier, because we must be sure
             # that all datastructure have been constructed.
@@ -242,7 +242,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
             _first_time = False
 
         # Create history array
-        _v_hist = transpose_dicts(ctx.voltage_history, _flattened_nodes) # pyright: ignore[reportAttributeAccessIssue]
+        _v_hist = transpose_dicts(ctx.voltage_history, _flattened_nodes, window) # pyright: ignore[reportAttributeAccessIssue]
         _len = len(_v_hist[circuit.ground_node]) # pyright: ignore[reportAttributeAccessIssue]
         history = np.zeros((_rows,_len)) # holder current AND voltage history
 
@@ -254,7 +254,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
 
         # Collect the inductor current histories
         j = len(_capacitors)
-        _i_hist = transpose_dicts(ctx.current_history, set(_inductors)) # pyright: ignore[reportAttributeAccessIssue]##
+        _i_hist = transpose_dicts(ctx.current_history, set(_inductors), window) # pyright: ignore[reportAttributeAccessIssue]##
         for i, ind in enumerate(_inductors):
             history[i+j] = _i_hist[ind]
 
