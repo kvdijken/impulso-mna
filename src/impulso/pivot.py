@@ -213,6 +213,23 @@ def i_pivot(data: list[Currents] # list[component -> component current]
 def transpose_dicts(data: List[Dict[K,Any]],
                     keys: Optional[Set[K]] = None # keys to transpose, or all if None
                     ) -> Dict[K,List[Any]]:
+    if keys is None:
+        result = defaultdict(list)
+        for d in data:
+            for k, v in d.items():
+                result[k].append(v)
+        return dict(result)
+
+    result = {k: [] for k in keys}
+    for d in data:
+        for k in keys:
+            result[k].append(d[k])
+    return result
+
+
+def _transpose_dicts(data: List[Dict[K,Any]],
+                    keys: Optional[Set[K]] = None # keys to transpose, or all if None
+                    ) -> Dict[K,List[Any]]:
     '''
     Transpose a list of key–value mappings into
     a mapping of keys to value sequences.
