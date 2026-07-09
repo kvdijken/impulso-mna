@@ -211,7 +211,7 @@ def i_pivot(data: list[Currents] # list[component -> component current]
 
 
 def transpose_dicts(data: List[Dict[K,Any]],
-                    keys: Optional[Set[K]] = None
+                    keys: Optional[Set[K]] = None # keys to transpose, or all if None
                     ) -> Dict[K,List[Any]]:
     '''
     Transpose a list of key–value mappings into
