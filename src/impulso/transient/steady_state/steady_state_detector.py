@@ -233,6 +233,8 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
         '''This is the function that checks if steady state has been reached.'''
         nonlocal _first_time, _detector, _rows, _flattened_nodes
 
+        # TODO: do not do anything if prerequisites are not met. What to return?
+        
         if _first_time:
             # We cannot initialise earlier, because we must be sure
             # that all datastructure have been constructed.
@@ -252,7 +254,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
 
         # Collect the inductor current histories
         j = len(_capacitors)
-        _i_hist = transpose_dicts(ctx.current_history, set(_inductors)) # pyright: ignore[reportAttributeAccessIssue]
+        _i_hist = transpose_dicts(ctx.current_history, set(_inductors)) # pyright: ignore[reportAttributeAccessIssue]##
         for i, ind in enumerate(_inductors):
             history[i+j] = _i_hist[ind]
 
