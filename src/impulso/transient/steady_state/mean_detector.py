@@ -12,8 +12,8 @@ import numpy as np
 from ...components.component import Context
 from .steady_state_detector import SteadyStateDetector, SteadyStateAnalysisStatus, Signal, registry
 
-MEAN_STEADY_STATE: str = "mean_detector"
 
+MEAN_STEADY_STATE: str = "mean_detector"
 
 @dataclass
 class MeanSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
@@ -31,6 +31,7 @@ class MeanSteadyStateDetector(SteadyStateDetector):
             mean_last = np.mean(x[:,-half:])
             mean_prev = np.mean(x[:,-2*half:-half])
             mean_diff = np.abs(mean_last - mean_prev)
+            print(mean_diff)
             result.steady = mean_diff < self._abs_tol
             result.relative_error = mean_diff / mean_last
             result.mean = mean_last # type: ignore

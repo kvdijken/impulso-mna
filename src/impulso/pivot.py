@@ -1,7 +1,7 @@
 from typing import List, Tuple, Dict, Union, TypeVar, Optional, Any, Sequence
 from collections import defaultdict
 from bisect import bisect_left, bisect_right
-from typing import Dict, Hashable, Literal, Tuple, TypeVar
+from typing import Dict, Hashable, Literal, Tuple, TypeVar, Set
 
 import numpy as np
 from numpy.typing import NDArray
@@ -210,7 +210,9 @@ def i_pivot(data: list[Currents] # list[component -> component current]
     return _pivot_generic(data)  # type: ignore[return-value]
 
 
-def transpose_dicts(data:List[Dict[K,Any]]) -> Dict[K,List[Any]]:
+def transpose_dicts(data: List[Dict[K,Any]],
+                    keys: Optional[Set[K]] = None
+                    ) -> Dict[K,List[Any]]:
     '''
     Transpose a list of key–value mappings into
     a mapping of keys to value sequences.
@@ -218,7 +220,8 @@ def transpose_dicts(data:List[Dict[K,Any]]) -> Dict[K,List[Any]]:
     result = defaultdict(list)
     for d in data:
         for k, v in d.items():
-            result[k].append(v)
+            if (keys is None) or (k in keys):
+                result[k].append(v)
     return dict(result)
 
 

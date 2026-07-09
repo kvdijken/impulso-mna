@@ -61,23 +61,27 @@ def make(f: float) -> Circuit:
     return circuit
 
 
-tol=1e-4
+tol=1e-1
 
 f = 10.7e6
 circuit = make(f)
 print(circuit)
 
-t, v, i, _ = API_solve_transient_until_steady_state(circuit,
-                                                    detector_id=MEAN_STEADY_STATE,
-                                                    dt=1e-8,
-                                                    window_time=1e-4,
-                                                    rel_tol=tol,
-                                                    abs_tol=tol,
-                                                    show_output=True)
+@profile
+def test():
+    t, v, i, _ = API_solve_transient_until_steady_state(circuit,
+                                                        detector_id=MEAN_STEADY_STATE,
+                                                        dt=1e-8,
+                                                        window_time=1e-5,
+                                                        rel_tol=tol,
+                                                        abs_tol=tol,
+                                                        show_output=False)
+    plt.plot(t,v[5],'k')
+    plt.grid()
+    plt.xlabel('Time (s)')
+    plt.ylabel('Output voltage (V)')
+    return t, v, i
 
-plt.plot(t,v[5],'k')
-plt.grid()
-plt.xlabel('Time (s)')
-plt.ylabel('Output voltage (V)')
+t, v, i = test()
 plt.show()
 

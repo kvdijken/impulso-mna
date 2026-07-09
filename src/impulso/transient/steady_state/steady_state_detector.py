@@ -7,7 +7,7 @@
 
 from dataclasses import dataclass
 from abc import ABC, abstractmethod
-from typing import Tuple, Optional, Dict, Type, List
+from typing import Tuple, Optional, Dict, Type, List, Set
 import numpy as np
 from numpy.typing import NDArray
 
@@ -195,12 +195,13 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
     _rows: int # sum of the number of capacitors and inductors, to build a history array
     _nodes: List[Tuple[Node,Node]] # capacitor nodes, used to calculate cap voltage history
     _current_history: List[int] # augmented index for the inductors
+    _flattened_nodes: Set[Node]
 
     def initialise(ctx: Context) -> None:
         ''' One time initialisation for the steady state detector.
         Collects all capacitors and inductors, and creates a
         nodes-list for all capacitor nodes.'''
-        nonlocal _capacitors, _inductors, _rows, _nodes, _current_history
+        nonlocal _capacitors, _inductors, _rows, _nodes, _current_history, _flattened_nodes
 
         # Collect all capacitors and inductors
         _capacitors = circuit.all_of_type(Capacitor) # pyright: ignore
@@ -221,6 +222,8 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
             i, j = ctx.nodes_query_fn(cap)
             _nodes.append((i,j))
 
+        _flattened_nodes = set([item for sublist in _nodes for item in sublist])
+
         _rows = len(_inductors) + len(_capacitors)
         if _rows == 0:
             raise ValueError("No capacitors or inductors found in the circuit. Steady state detection requires at least one capacitor or inductor.")
@@ -228,7 +231,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
 
     def steady_state(ctx: Context) -> SteadyStateAnalysisStatus:
         '''This is the function that checks if steady state has been reached.'''
-        nonlocal _first_time, _detector, _rows
+        nonlocal _first_time, _detector, _rows, _flattened_nodes
 
         if _first_time:
             # We cannot initialise earlier, because we must be sure
@@ -237,7 +240,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
             _first_time = False
 
         # Create history array
-        _v_hist = transpose_dicts(ctx.voltage_history) # pyright: ignore[reportAttributeAccessIssue]
+        _v_hist = transpose_dicts(ctx.voltage_history, _flattened_nodes) # pyright: ignore[reportAttributeAccessIssue]
         _len = len(_v_hist[circuit.ground_node]) # pyright: ignore[reportAttributeAccessIssue]
         history = np.zeros((_rows,_len)) # holder current AND voltage history
 
@@ -249,7 +252,7 @@ def API_solve_transient_until_steady_state(circuit: Circuit,
 
         # Collect the inductor current histories
         j = len(_capacitors)
-        _i_hist = transpose_dicts(ctx.current_history) # pyright: ignore[reportAttributeAccessIssue]
+        _i_hist = transpose_dicts(ctx.current_history, set(_inductors)) # pyright: ignore[reportAttributeAccessIssue]
         for i, ind in enumerate(_inductors):
             history[i+j] = _i_hist[ind]
 
