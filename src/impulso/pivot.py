@@ -217,7 +217,7 @@ def transpose_dicts(data: List[Dict[K,Any]],
     if keys is None:
         keys = data[0].keys() # type: ignore
     if last is not None and last < len(data):
-        data = data[:-last]
+        data = data[-last:]
     return {k: [d[k] for d in data] for k in keys} # type: ignore
 
 
