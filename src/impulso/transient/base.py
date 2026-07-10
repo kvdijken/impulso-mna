@@ -20,6 +20,8 @@ from ..pivot import transpose_dicts
 from ..helpers import print_function_parameters
 
 
+type SingleTimestepSolution = Tuple[Voltages, Currents]
+
 
 class TransientAnalysisStatus(Protocol):
     '''

@@ -1,6 +1,6 @@
 from typing import Callable, Dict, List, Type
 
-from .base import TransientAnalysisStatus, ProgressReporter
+from .base import TransientAnalysisStatus, ProgressReporter, SingleTimestepSolution
 from ..base import Analysis
 from ..circuit import Circuit
 from ..components.component import Context, Component
@@ -15,13 +15,13 @@ class Solver_Transient(Solver_ACDC):
     def __init__(self,
                  circuit: Circuit,
                  dt: float):
-        # augment context for transient analysis
         self.dt = dt
         super().__init__(circuit)
 
 
     def _create_context(self, freq: float | None) -> Context:
         ctx = super()._create_context(freq)
+        # augment context for transient analysis
         ctx.dt = self.dt
         ctx.analysis_type = Analysis.TRANSIENT
         return ctx
@@ -29,6 +29,7 @@ class Solver_Transient(Solver_ACDC):
 
     def _node_administration(self):
         # --- Separate components by their type ---
+        # TODO: test if this is still used.
         self.all = defaultdict(list)
         for comp in self.components:
             self.all[type(comp)].append(comp)
@@ -57,7 +58,7 @@ class Solver_Transient(Solver_ACDC):
         return ic_voltages, ic_currents
 
 
-    def solve_single_timestep(self, stats: Optional[Statistics] = None) -> Tuple[Voltages, Currents]:
+    def solve_single_timestep(self, stats: Optional[Statistics] = None) -> SingleTimestepSolution:
         '''
         Solves the circuit for a single timestep ctx.t
 
@@ -76,7 +77,10 @@ class Solver_Transient(Solver_ACDC):
                     dt: float,
                     save_state: bool = False,
                     stats: Optional[Statistics] = None
-              ) -> Tuple[List[Time], List[Voltages], List[Currents], TransientAnalysisStatus]:
+              ) -> Tuple[List[Time],
+                         List[Voltages],
+                         List[Currents],
+                         TransientAnalysisStatus]:
         '''
         Keep solving successive timesteps until a condition is met.
         This condition is tested for with the supplied function
