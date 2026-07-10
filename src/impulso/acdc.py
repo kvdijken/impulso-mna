@@ -157,7 +157,7 @@ class Solver_ACDC():
               freq: float,
               show_output: bool = False,
               stats: Optional[Statistics] = None
-              ) -> SingleFrequencySolution | MultipleFrequencySolution:
+              ) -> SingleFrequencySolution:
         """
         Solve the circuit for the given frequency and ground node.
         This is an API method.
