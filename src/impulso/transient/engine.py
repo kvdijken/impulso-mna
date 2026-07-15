@@ -71,6 +71,32 @@ class Solver_Transient(Solver_ACDC):
         return voltages, currents
 
 
+    def __solve_until(self, *,
+                    cond_fn: Callable[[Context],TransientAnalysisStatus],
+                    show_output: bool = False,
+                    dt: float,
+                    save_state: bool = False,
+                    stats: Optional[Statistics] = None
+              ) -> Tuple[NDArray, # List[Time]
+                         Dict[Node, NDArray],# List[Voltages]
+                         Dict[Component, NDArray], # List[Currents]
+                         TransientAnalysisStatus]: # type: ignore
+        pass
+
+
+    def __solve_until(self, *,
+                    cond_fn: Callable[[Context],TransientAnalysisStatus],
+                    show_output: bool = False,
+                    dt: float,
+                    save_state: bool = False,
+                    stats: Optional[Statistics] = None
+              ) -> Tuple[NDArray, # List[Time]
+                         Dict[Node, NDArray],# List[Voltages]
+                         Dict[Component, NDArray], # List[Currents]
+                         TransientAnalysisStatus]: # type: ignore
+        pass
+
+
     def solve_until(self, *,
                     cond_fn: Callable[[Context],TransientAnalysisStatus],
                     show_output: bool = False,
