@@ -3,12 +3,13 @@ from .engine import Solver_Transient
 from .fixed_time import FixedTimeAnalysisStatus, API_solve_transient_fixed_time
 from .steady_state.steady_state_detector import (
     API_solve_transient_until_steady_state,
+    API_new_solve_transient_until_steady_state,
     SteadyStateDetectorRegistry,
     registry,
     SteadyStateAnalysisStatus,
 )
 from .steady_state.dc_detector import CONSTANT_STEADY_STATE
-from .until import API_solve_transient_until
+from .until import API_solve_transient_until, API_new_solve_transient_until
 from .steady_state.subsampling_detector import SUBSAMPLING_STEADY_STATE
 from .steady_state.mean_detector import MEAN_STEADY_STATE
 from .steady_state.oscillating_detector import OSCILLATING_STEADY_STATE

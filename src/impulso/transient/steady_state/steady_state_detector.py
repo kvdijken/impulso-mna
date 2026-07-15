@@ -21,7 +21,7 @@ from ...circuit import Circuit
 from ...acdc import Statistics, Current, Node
 from ...pivot import *
 from ...helpers import print_function_parameters
-from ..until import API_solve_transient_until
+from ..until import API_solve_transient_until, API_new_solve_transient_until
 
 
 
@@ -165,6 +165,115 @@ class SteadyStateDetector(ABC):
 
 
 
+
+
+def API_new_solve_transient_until_steady_state(circuit: Circuit,
+                                       dt: float,
+                                       *,
+                                       save_state: bool = False,
+                                       show_output: bool = False,
+                                       stats: Optional[Statistics] = None,
+                                       detector_id: str,
+                                       window: Optional[int] = None, # number of timesteps to consider for steady state detection
+                                       window_time: Optional[float] = None, # time (in seconds)to consider for steady state detection (use either window or window_time, not both)
+                                       after: float = 0, # time (in seconds) to wait before starting steady state detection
+                                       until: Optional[float] = None, # time (in seconds) to stop the simulation after (even if steady state is not reached)
+                                       abs_tol: float = 1e-2,
+                                       rel_tol: float = 1e-2
+                                       ) -> Tuple[NDArray,          # time
+                                                  Dict[Node,            # node
+                                                          List[float]],   # voltage over time
+                                                  Dict[str|Component, # component
+                                                          List[Current]],    # current over time
+                                                  TransientAnalysisStatus
+                                                  ]:
+
+    _detector: SteadyStateDetector
+    _first_time: bool = True # flag for first time initialisation
+    _capacitors: List[Capacitor] # all capacitors in the circuit
+    _inductors: List[Inductor] # all inductors in the circuit
+    _rows: int # sum of the number of capacitors and inductors, to build a history array
+    capacitor_nodes: List[Tuple[Node,Node]] # capacitor nodes, used to calculate cap voltage history
+
+    def initialise(ctx: Context) -> None:
+        ''' One time initialisation for the steady state detector.
+        Collects all capacitors and inductors, and creates a
+        nodes-list for all capacitor nodes.'''
+        nonlocal _capacitors, _inductors, _rows, capacitor_nodes
+
+        # Collect all capacitors and inductors
+        _capacitors = circuit.all_of_type(Capacitor) # pyright: ignore
+        _inductors = circuit.all_of_type(Inductor) # pyright: ignore
+
+        # Collect the capcitor nodes. From these the voltages over
+        # the capacitors can be calculated later. There is no
+        # history recorded for the capcitor voltages, only for
+        # the node voltages.
+        capacitor_nodes = []
+        for cap in _capacitors:
+            i, j = ctx.nodes_query_fn(cap)
+            capacitor_nodes.append((i,j))
+
+        _rows = len(_inductors) + len(_capacitors)
+        if _rows == 0:
+            raise ValueError("No capacitors or inductors found in the circuit. Steady state detection requires at least one capacitor or inductor.")
+
+
+    def steady_state(ctx: Context) -> SteadyStateAnalysisStatus:
+        '''This is the function that checks if steady state has been reached.'''
+        nonlocal _first_time
+
+        # TODO: do not do anything if prerequisites are not met. What to return?
+
+        if _first_time:
+            # We cannot initialise earlier, because we must be sure
+            # that all datastructure have been constructed.
+            initialise(ctx)
+            _first_time = False
+
+        # Create history array
+        history = np.zeros((_rows,ctx.steps)) # holder current AND voltage history
+
+        # Collect the capacitor voltage histories
+        for i, nodes in enumerate(capacitor_nodes):
+            # Get the voltage history for both terminals
+            v0 = ctx.vc_[ctx.idx_[nodes[0]], 0:ctx.steps]
+            v1 = ctx.vc_[ctx.idx_[nodes[1]], 0:ctx.steps]
+            history[i] = v1 - v0 # pyright: ignore[reportOperatorIssue]
+
+        # Collect the inductor current histories
+        j = len(_capacitors)
+        for i, ind in enumerate(_inductors):
+            history[i+j] = ctx.vc_[ctx.idx_[ind]]
+
+        return _detector.steady_state(x=history, ctx=ctx)
+
+    if show_output:
+        print("Starting transient solve until steady state detected")
+        print("====================================================\n")
+        print_function_parameters()
+
+    if window is None and window_time is None:
+        raise ValueError("Either 'window' or 'window_time' must be specified for steady state detection.")
+    if window_time is not None:
+        if window_time <= 0:
+            raise ValueError("'window_time' must be positive.")
+        window = int(window_time / dt)
+        if window < 1:
+            raise ValueError("'window_time' is too small for the given 'dt'. It must be at least one timestep.")
+
+    _detector = registry.get(detector_id)(rel_tol=rel_tol,
+                                          abs_tol=abs_tol,
+                                          window=window, # type: ignore
+                                          after=after,
+                                          until=until)
+
+    return API_new_solve_transient_until(circuit=circuit,
+                                     dt=dt,
+                                     save_state=save_state,
+                                     cond_fn=steady_state,
+                                     show_output=show_output,
+                                     stats=stats)
 
 
 def API_solve_transient_until_steady_state(circuit: Circuit,

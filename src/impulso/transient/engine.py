@@ -71,33 +71,9 @@ class Solver_Transient(Solver_ACDC):
         return voltages, currents
 
 
-    def __solve_until(self, *,
-                    cond_fn: Callable[[Context],TransientAnalysisStatus],
-                    show_output: bool = False,
-                    dt: float,
-                    save_state: bool = False,
-                    stats: Optional[Statistics] = None
-              ) -> Tuple[NDArray, # List[Time]
-                         Dict[Node, NDArray],# List[Voltages]
-                         Dict[Component, NDArray], # List[Currents]
-                         TransientAnalysisStatus]: # type: ignore
-        pass
+    INITIAL_SIZE = 1000
 
-
-    def __solve_until(self, *,
-                    cond_fn: Callable[[Context],TransientAnalysisStatus],
-                    show_output: bool = False,
-                    dt: float,
-                    save_state: bool = False,
-                    stats: Optional[Statistics] = None
-              ) -> Tuple[NDArray, # List[Time]
-                         Dict[Node, NDArray],# List[Voltages]
-                         Dict[Component, NDArray], # List[Currents]
-                         TransientAnalysisStatus]: # type: ignore
-        pass
-
-
-    def solve_until(self, *,
+    def new_solve_until(self, *,
                     cond_fn: Callable[[Context],TransientAnalysisStatus],
                     show_output: bool = False,
                     dt: float,
@@ -110,8 +86,8 @@ class Solver_Transient(Solver_ACDC):
                                   # #columns == #timesteps
                                   # first index: node/component index
                                   # second index: time index
-                         TransientAnalysisStatus]: # type: ignore
-        # ctx.voltage_history and ctx.currnet_history need to be reritten
+                         TransientAnalysisStatus]:
+        # ctx.voltage_history and ctx.current_history need to be reritten
         # These should be a single 2D NDarray 'hist' (same shape as
         # the returned result voltages and currents), which should be resized
         # when it is filled but transient analysis is not finished yet.
@@ -119,7 +95,128 @@ class Solver_Transient(Solver_ACDC):
         # Then double each time it is full. Use np.pad(hist, [0,2*steps])
         # Extend the context variable to include an index
         # to the last valid timestep in the voltage and current history.
-        pass
+        self._show_output = show_output
+        with Statistics(show=show_output,owner=stats) as _stats:
+            # Solve initial condition
+            ic_voltages, ic_currents = self.solve_initial_condition(show_output=show_output, stats=_stats)
+
+            # Prepare result variables
+            # Time
+            time_ = np.zeros(self.INITIAL_SIZE)
+
+            # Index of nodes and components into the voltage current array
+            idx_: Dict[Node|Component,int] = {}
+            # nodes
+            idx = 0
+            idx_[self.ground_node] = idx
+            idx += 1
+            for n in self._all_nodes():
+                idx_[n] = idx
+                idx += 1
+            # components
+            for c in self.components:
+                idx_[c] = idx
+                idx += 1
+
+            # voltage / current
+            vc_ = np.zeros((idx,self.INITIAL_SIZE))
+
+            # Transfer initial condition results to the result variables
+            # voltages
+            for n in self._all_nodes():
+                vc_[idx_[n]] = ic_voltages[n]
+            # currents
+            for c in self.components:
+                vc_[idx_[c]] = np.abs(ic_currents[c])
+
+            size_steps = self.INITIAL_SIZE # current size of the vc_ array
+            steps_done = 1 # number of timesteps done
+
+            if show_output:
+                print("\nTransferring state from initial conditions.")
+
+            # Transfer state from Initial Conditions solve to the components,
+            # so that they can use this state during the transient solve
+            for comp in self.components:
+                comp.initialize_transient_state(self.ctx)
+
+            self._initialize()
+            if show_output:
+                print("\nStarting transient solve:")
+
+            self.ctx.analysis_type = Analysis.TRANSIENT
+            self._node_administration()
+
+            self.ctx.idx_ = idx_ # type: ignore
+            self.ctx.t = 0.
+            self.ctx.dt = dt
+
+            # Prepare history with the initial voltages for all nodes
+            # now at t=0
+            # voltage_history and current_history are of type List[Dict[K,Any]]
+#            self.ctx.voltage_history = [ic_voltages.copy()] # pyright: ignore[reportAttributeAccessIssue]
+#            self.ctx.current_history = [ic_currents.copy()] # pyright: ignore[reportAttributeAccessIssue]
+
+            self._reset_cache() # clear cache after initial conditions have been set and solved for,
+                                # so that we don't accidentally use cached values from the IC solve
+                                # during the transient solve
+
+            # TODO: solve end condition for progress report
+            with ProgressReporter(self.ctx, total=1) as progress:
+                try:
+                    stop = False
+                    while not stop:
+                        v, i = self.solve_single_timestep(stats=_stats)
+                        if steps_done == size_steps:
+                            # Enlarge the vc_ array
+                            new_size = 2 * steps_done
+                            plus_size = new_size - steps_done
+                            vc_ = np.pad(vc_,((0,0),(0,plus_size)))
+                            time_ = np.pad(time_,(0,plus_size))
+                            size_steps = new_size
+
+                        steps_done += 1
+                        time_[steps_done-1] = self.ctx.t
+#                        time_.append(self.ctx.t)
+
+                        for n in self._all_nodes():
+                            vc_[idx_[n],steps_done-1] = v[n]
+                        for c in self.components:
+                            vc_[idx_[c],steps_done-1] = i[c]
+#                        voltages_.append(v)
+#                        currents_.append(i)
+
+                        self.ctx.steps = steps_done # type: ignore
+                        self.ctx.vc_ = vc_ # type: ignore
+
+                        if show_output:
+                            progress.update(self.ctx.t)
+#                        self.ctx.voltage_history.append(v.copy()) # pyright: ignore[reportAttributeAccessIssue]
+#                        self.ctx.current_history.append(i.copy()) # pyright: ignore[reportAttributeAccessIssue]
+                        for comp in self.components:
+                            comp.update_state(self.ctx)
+                        transient_result = cond_fn(self.ctx)
+                        stop = transient_result.should_stop()
+                    if save_state:
+                        # Save the current solution for the next transient simulation
+                        # as a new initial for all components (which carry state).
+                        for comp in self.components:
+                            comp.initial_state_from_solution(self.ctx)
+                except np.linalg.LinAlgError as e:
+                    # Catch linear algebra errors that may occur during
+                    # the solve_mna calls, which may be due to numerical
+                    # issues or due to the circuit becoming unsolvable at
+                    # some point during the transient simulation. In this
+                    # case, we print an error message and return the
+                    # results up until the point where the error occurred.
+                    if show_output:
+                        print(f"Linear algebra error at time {self.ctx.t}: {e}")
+                    # TODO: change to new system
+                    time_ = time_[:len(self.ctx.voltage_history)] # pyright: ignore[reportAttributeAccessIssue]
+
+        time_ = time_[:steps_done]
+        vc_ = vc_[:,:steps_done]
+        return time_, idx_, vc_, transient_result # type: ignore
 
 
     def solve_until(self, *,
