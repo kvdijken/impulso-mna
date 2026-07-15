@@ -103,6 +103,26 @@ class Solver_Transient(Solver_ACDC):
                     dt: float,
                     save_state: bool = False,
                     stats: Optional[Statistics] = None
+              ) -> Tuple[NDArray, # time
+                         Dict[Node|Component, int], # index by Node or Component, for voltage or current
+                         NDArray, # 2D array of voltages and currents
+                                  # # rows == #voltages + #currents
+                                  # # columns == # timesteps
+                         TransientAnalysisStatus]: # type: ignore
+        # ctx.voltage_history and ctx.currnet_history need to be reritten
+        # These should be a single 2D NDarray 'hist', which should be resized
+        # when it is filled and transient analysis is not finished yet.
+        # Start with a large size, of about 1000 timesteps.
+        # Then double each time it is full. Use np.pad(hist, [0,2*steps])
+        pass
+
+
+    def solve_until(self, *,
+                    cond_fn: Callable[[Context],TransientAnalysisStatus],
+                    show_output: bool = False,
+                    dt: float,
+                    save_state: bool = False,
+                    stats: Optional[Statistics] = None
               ) -> Tuple[List[Time],
                          List[Voltages],
                          List[Currents],
