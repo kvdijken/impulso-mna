@@ -31,6 +31,8 @@ def print_function_parameters(stack_depth: int = 1) -> None:
         if varkw_name:
             varkw_value = caller_frame.f_locals.get(varkw_name, {})
             print(f"  **{varkw_name} = {varkw_value!r}")
+
+        print()
     finally:
         del frame
 
