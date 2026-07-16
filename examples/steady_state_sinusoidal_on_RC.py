@@ -27,14 +27,25 @@ circuit.add(C, [0,2])
 
 print(circuit)
 
-t, v, i, transient_result = API_new_solve_transient_until_steady_state(circuit,
-                                                                   dt=5e-5,
-                                                                   show_output=True,
-                                                                   window_time = 2.5/_f,  # 2.5 periods of the input signal
-                                                                   detector_id=SUBSAMPLING_STEADY_STATE,
-                                                                   until=None)
+@profile
+def do_it():
+    if True:
+        t, v, i, transient_result = API_new_solve_transient_until_steady_state(circuit,
+                                                                        dt=5e-5,
+                                                                        show_output=True,
+                                                                        window_time = 2.5/_f,  # 2.5 periods of the input signal
+                                                                        detector_id=SUBSAMPLING_STEADY_STATE,
+                                                                        until=None)
+    else:
+        t, v, i, transient_result = API_new_solve_transient_until_steady_state(circuit,
+                                                                        dt=5e-5,
+                                                                        show_output=True,
+                                                                        window_time = 2.5/_f,  # 2.5 periods of the input signal
+                                                                        detector_id=OSCILLATING_STEADY_STATE,
+                                                                        until=None)
+    return t,v,i,transient_result
 
-
+t, v, i,transient_result = do_it()
 print("\n" + str(transient_result))
 
 plt.plot(t,v[2],'k')
