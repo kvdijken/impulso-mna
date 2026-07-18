@@ -7,6 +7,8 @@ be anything.
 
 from typing import Callable, Dict, List
 
+from numpy.typing import NDArray
+
 from .base import TransientAnalysisStatus
 from .engine import Solver_Transient
 from ..circuit import Circuit
@@ -45,21 +47,6 @@ def API_solve_transient_until(circuit: Circuit,
     return np.array(_t), _v, _c, result
 
 
-# TODO: improve API
-# TODO: proper name
-def make_dict(vc: NDArray,
-              idx: Dict[Node|Component, int],
-              what: str
-              ) -> Dict[K,List[Any]]:
-    result: Dict[K,List[Any]] = defaultdict()
-    for k in idx.keys():
-        if isinstance(k,Component):
-            if what == 'current':
-                result[k] = vc[idx[k]]
-        elif what == 'voltage':
-            result[k] = vc[idx[k]]
-    return dict(result)
-
 
 def API_new_solve_transient_until(circuit: Circuit,
                                   dt: float,
@@ -67,13 +54,33 @@ def API_new_solve_transient_until(circuit: Circuit,
                                   save_state: bool = False,
                                   show_output: bool = False,
                                   stats: Optional[Statistics] = None
-                                  ) -> Tuple[NDArray,             # time
-                                             Dict[Node,           # node
-                                                  List[float]],   # voltage over time
-                                              Dict[str|Component,  # component
-                                                   List[Current]], # current over time
-                                              TransientAnalysisStatus
+                                  ) -> Tuple[NDArray,         # time
+                                             Dict[Node,       # node
+                                                  NDArray],   # voltage over time
+                                             Dict[Component,  # component
+                                                  NDArray],   # current over time
+                                             TransientAnalysisStatus
                                             ]:
+
+    # TODO: Maybe split into extract_voltages and extract_currents?
+    def extract(vc: NDArray, # 2D array of voltages and currents over time
+                            # 1st index = node or component
+                            # 2nd index = time
+                idx: Dict[Node|Component, int], # index into vc by either
+                                                # node (for voltage)
+                                                # component (for current)
+                what: Literal['voltage'] | Literal['current'] # return either voltages or currents
+                ) -> Dict[K,List[Any]]:
+        result: Dict[K,List[Any]] = defaultdict()
+        for k in idx.keys():
+            if isinstance(k,Component):
+                if what == 'current':
+                    result[k] = vc[idx[k]]
+            elif what == 'voltage':
+                # k is not a Component, so k must be a Node
+                result[k] = vc[idx[k]]
+        return dict(result)
+
     if show_output:
         print("Starting transient solve until user defined stop criterium")
         print("==========================================================\n")
@@ -85,8 +92,8 @@ def API_new_solve_transient_until(circuit: Circuit,
                                                     dt=dt,
                                                     save_state=save_state,
                                                     stats=_stats)
-        _v = make_dict(_vc,_dict,'voltage')
-        _c = make_dict(_vc,_dict,'current')
+        _v = extract(_vc,_dict,'voltage')
+        _c = extract(_vc,_dict,'current')
     return np.array(_t), _v, _c, result
 
 
