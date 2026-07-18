@@ -1,5 +1,7 @@
 from typing import Tuple
 import numpy as np
+
+import scipy
 from scipy.signal import correlate, correlation_lags, find_peaks
 from scipy.interpolate import PchipInterpolator
 
@@ -16,6 +18,12 @@ class SubsamplingDetector(SteadyStateDetector):
     __id__: str = SUBSAMPLING_STEADY_STATE
 
 
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        _lags = correlation_lags(self._window, self._window)
+        self._mask = _lags > 0
+        self._lags_pos = _lags[self._mask]
+
     def _determine_period(self, x: Signal) -> Tuple[float, float]:
         '''
                                                     ^^^ samples
@@ -29,29 +37,35 @@ class SubsamplingDetector(SteadyStateDetector):
 
         # Determine the period of the signal using autocorrelation
 
-        # Prepare a auto correlation matrix
-        corr = np.zeros(2*len(x[0])-1)
+        if False:
+            # Prepare a 1D auto correlation matrix
+            corr_pos = np.zeros(2*len(x[0])-1)[self._mask]
 
-        # Calculate the autocorrelation for each relevant signal (each row of x)
-        # and sum them up to get a combined autocorrelation
-        for i in range(x.shape[0]):
-            # Remove the mean because the DC component otherwise
-            # dominates the autocorrelation and can obscure the
-            # periodic structure.
-            y = x[i] - np.mean(x[i])
-            # Normalize the signal to have unit variance to avoid scaling issues
-            y /= np.std(y) if np.std(y) != 0 else 1
-            # Add the autocorrelation of the current signal to the combined
-            # autocorrelation
-            c = correlate(y, y, mode='full')
-            corr += c
+            # Calculate the autocorrelation for each relevant signal (each row of x)
+            # and sum them up to get a combined autocorrelation
+            for i in range(x.shape[0]):
+                # Remove the mean because the DC component otherwise
+                # dominates the autocorrelation and can obscure the
+                # periodic structure.
+                y = x[i] - np.mean(x[i])
+                # Normalize the signal to have unit variance to avoid scaling issues
+                y /= np.std(y) if np.std(y) != 0 else 1
+                # Add the autocorrelation of the current signal to the combined
+                # autocorrelation
+                corr_pos += scipy.signal.correlate(y, y)[self._mask]
+        else:
+            # Remove DC component
+            y = x - np.mean(x, axis=1, keepdims=True)
 
-        lags = correlation_lags(self._window, self._window)
+            # Normalize to unit variance
+            std = np.std(y, axis=1, keepdims=True)
+            std[std == 0] = 1
+            y /= std
 
-        # Keep only positive lags
-        mask = lags > 0
-        corr_pos = corr[mask]
-        lags_pos = lags[mask]
+            # Correlate all rows simultaneously
+            corr = scipy.signal.correlate(y, y)
+            # Sum over the row dimension
+            corr_pos = corr[y.shape[0] - 1][self._mask]
 
         # Find peaks in the correlation
         peaks, _ = find_peaks(corr_pos) # indices of the peaks in corr_pos
@@ -70,7 +84,8 @@ class SubsamplingDetector(SteadyStateDetector):
         y2 = corr_pos[i]
         y3 = corr_pos[i+1]
         delta = 0.5 * (y1 - y3) / (y1 - 2*y2 + y3)
-        lag = lags_pos[i] + delta
+#        lag = lags_pos[i] + delta
+        lag = self._lags_pos[i] + delta
 
         period_samples = lag
 
