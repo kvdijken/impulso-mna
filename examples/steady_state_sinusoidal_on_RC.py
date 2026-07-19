@@ -29,7 +29,7 @@ print(circuit)
 
 @profile
 def do_it():
-    if True:
+    if False:
         t, v, i, transient_result = API_new_solve_transient_until_steady_state(circuit,
                                                                         dt=5e-5,
                                                                         show_output=True,
