@@ -18,8 +18,10 @@ from .helperregistry import registry, StampingHelper, Factory
 from .helpers import print_function_parameters, profile
 from .pivot import *
 from .sources.pulsevoltagesource import PulseVoltageSource
+from .sources.randomvoltagesource import RandomVoltageSource
 from .sources.sinusoidalcurrentsource import SinusoidalCurrentSource
 from .sources.sinusoidalvoltagesource import SinusoidalVoltageSource
+from .sources.whitenoise import WhiteNoise
 from .sources.source import VoltageSource, PowerSource
 from .sweep import ac_sweep, dc_sweep
 #from .transient import solve_transient, solve_transient_until_steady_state
