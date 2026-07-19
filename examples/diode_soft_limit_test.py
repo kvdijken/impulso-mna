@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 plt.rcParams['axes.xmargin'] = 0
 
-from impulso import dc_sweep, DCVoltageSource, Diode, Circuit
+from impulso import API_dc_sweep, DCVoltageSource, Diode, Circuit
 from impulso.pivot import i_pivot, magify
 
 
@@ -24,7 +24,7 @@ print(circuit)
 
 # Perform a DC sweep from 0V to 1V
 v1_ = np.linspace(0, 1, 1000)
-voltages, currents = dc_sweep(circuit, V1, v1_, show_output=True)
+voltages, currents = API_dc_sweep(circuit, V1, v1_, show_output=True)
 id_ = magify(i_pivot(currents)['D1']) # type: ignore
 iv1_ = magify(i_pivot(currents)['V1']) # type: ignore
 

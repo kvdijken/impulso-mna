@@ -441,10 +441,10 @@ class Solver_ACDC():
 
 
 
-def solve_dc(circuit: Circuit,
-             show_output: bool = False,
-             stats: Optional[Statistics] = None
-             ) -> SingleFrequencySolution | MultipleFrequencySolution:
+def API_solve_dc(circuit: Circuit,
+                 show_output: bool = False,
+                 stats: Optional[Statistics] = None
+                 ) -> SingleFrequencySolution | MultipleFrequencySolution:
     '''
     Convenience function to solve a circuit for DC analysis.
     '''
@@ -453,11 +453,11 @@ def solve_dc(circuit: Circuit,
         return solver.solve(freq=0, show_output=show_output, stats=_stats)
 
 
-def solve_ac(circuit: Circuit,
-             freq: float | List[float],
-             show_output: bool = False,
-             stats: Optional[Statistics] = None
-            ) -> SingleFrequencySolution | MultipleFrequencySolution:
+def API_solve_ac(circuit: Circuit,
+                 freq: float | List[float],
+                 show_output: bool = False,
+                 stats: Optional[Statistics] = None
+                ) -> SingleFrequencySolution | MultipleFrequencySolution:
     '''
     Convenience function to solve a circuit for AC analysis.
     '''

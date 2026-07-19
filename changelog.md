@@ -9,7 +9,7 @@
   better reflects the semantics of the parameter.
 - Gaussian white noise generator added
 - Random voltage source added.
-- 
+- prefixed API simulation functions with API_
 
 
 ## [2.2.2] - 2026-06-25

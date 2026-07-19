@@ -15,10 +15,11 @@ _vc = 10
 abs_tol = 0.25
 rel_tol = 0.25
 dt = 1e-5
+sigma = 1
 
 
 V = SinusoidalVoltageSource(amplitude=_v, frequency=_f, id='V')
-GAUSS = WhiteNoise(sigma=0.5, id="GAUSS1")
+GAUSS = WhiteNoise(sigma=sigma, id="GAUSS1")
 R1 = Resistor(resistance=_r1, id='R1')
 R2 = Resistor(resistance=_r2, id='R2')
 C = Capacitor(capacitance=_c, initial_voltage=_vc, id='C')

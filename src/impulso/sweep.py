@@ -2,7 +2,7 @@ from typing import List, Tuple, Dict, Iterable, Any, Optional
 
 from .base import Analysis
 from .circuit import Circuit
-from .acdc import solve_ac, solve_dc, Statistics, Statistics, MultipleFrequencySolution, Voltages, Currents
+from .acdc import API_solve_ac, API_solve_dc, Statistics, Statistics, MultipleFrequencySolution, Voltages, Currents
 from .components.component import Component, Context
 from .sources.dcvoltagesource import DCVoltageSource
 from .sources.dccurrentsource import DCCurrentSource
@@ -10,14 +10,11 @@ from .sources.dccurrentsource import DCCurrentSource
 
 
 
-def ac_sweep(circuit: Circuit,
-             freqs: List[float],
-             show_output: bool = False,
-             stats: Optional[Statistics] = None # if not None, this function will not own the stats and not print them
-             ) -> MultipleFrequencySolution:
-#            ) -> dict[float, # frequency
-#                      Tuple[Dict[int | str, complex], # node voltages
-#                            Dict[str | Component, complex]]]: # currents through components
+def API_ac_sweep(circuit: Circuit,
+                 freqs: List[float],
+                 show_output: bool = False,
+                 stats: Optional[Statistics] = None # if not None, this function will not own the stats and not print them
+                 ) -> MultipleFrequencySolution:
     """
     Run AC sweep over multiple frequencies.
 
@@ -25,7 +22,7 @@ def ac_sweep(circuit: Circuit,
         dict freq -> (node_voltage, comp_currents)
     """
     with Statistics(show_output,stats) as _stats:
-        result = solve_ac(circuit,
+        result = API_solve_ac(circuit,
                         freqs,
                         show_output=show_output,
                         stats=_stats)
@@ -47,13 +44,13 @@ def iter_with_last(iterable):
     yield prev, True
 
 
-def dc_sweep(circuit: Circuit,
-             dc_source: DCVoltageSource | DCCurrentSource,
-             dc_range: Iterable[float],
-             show_output: bool = False,
-             stats: Optional[Statistics] = None # if not None, this function will not own the stats and not print them
-             )  -> Tuple[List[Voltages],
-                         List[Currents]]:
+def API_dc_sweep(circuit: Circuit,
+                 dc_source: DCVoltageSource | DCCurrentSource,
+                 dc_range: Iterable[float],
+                 show_output: bool = False,
+                 stats: Optional[Statistics] = None # if not None, this function will not own the stats and not print them
+                 )  -> Tuple[List[Voltages],
+                             List[Currents]]:
     '''
     Run DC sweep over multiple values of a voltage or current source.
 
@@ -77,7 +74,7 @@ def dc_sweep(circuit: Circuit,
                 dc_source.voltage = dc
             elif isinstance(dc_source, DCCurrentSource):
                 dc_source.set_current(dc)
-            vdc, idc = solve_dc(circuit,
+            vdc, idc = API_solve_dc(circuit,
                                 show_output=show_output and first,
                                 stats=_stats)
             first = False

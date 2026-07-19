@@ -71,7 +71,7 @@ class Test_Circuit:
         circuit = Circuit()
         print(circuit)
         with pytest.raises(TopologyError):
-            result = solve_dc(circuit)
+            result = API_solve_dc(circuit)
 
     def test_2(self):
         circuit = Circuit()
@@ -83,7 +83,7 @@ class Test_Circuit:
         circuit.add(R2,[2, 3])
         print(circuit)
         with pytest.raises(np.linalg.LinAlgError):
-            result = solve_dc(circuit)
+            result = API_solve_dc(circuit)
 
     def test_3(self):
         # Loose end resistor, other end connected to ground
@@ -95,7 +95,7 @@ class Test_Circuit:
         circuit.add(R1,[1, 0])
         circuit.add(R2,[2, 0])
         print(circuit)
-        nodes, comps = solve_dc(circuit)
+        nodes, comps = API_solve_dc(circuit)
         VR2 = nodes[2]
         assert(np.abs(VR2) < 1e-6)
         IR2 = comps[R2.id]
@@ -199,7 +199,7 @@ class Test_DC:
         circuit.add(V1,[0,1])
         circuit.add(R1,[1,0])
         print(circuit)
-        result = solve_dc(circuit)
+        result = API_solve_dc(circuit)
         IR1 = result[1][R1.id]
         assert(within(IR1, 0.001, 0.1))
 
@@ -212,7 +212,7 @@ class Test_DC:
         circuit.add(V1,[0,1])
         circuit.add(R1,[1,0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         IV1 = currents[V1]
         assert(within(IV1,0.001, 0.1))
@@ -228,7 +228,7 @@ class Test_DC:
         circuit.add(V1,[0,1])
         circuit.add(R1,[0,1])
         print(circuit)
-        result = solve_dc(circuit)
+        result = API_solve_dc(circuit)
         IR1 = result[1][R1.id]
         assert(within(IR1, -0.001, 0.1))
 
@@ -241,7 +241,7 @@ class Test_DC:
         circuit.add(V1,[0,1])
         circuit.add(R1,[1,0])
         print(circuit)
-        result = solve_dc(circuit)
+        result = API_solve_dc(circuit)
         VR1 = result[0][1]
         assert(within(VR1, 1.0, 0.1))
 
@@ -256,7 +256,7 @@ class Test_DC:
         circuit.add(V2,[1,2])
         circuit.add(R1,[2,0])
         print(circuit)
-        result = solve_dc(circuit)
+        result = API_solve_dc(circuit)
         VR1 = result[0][2]
         assert(within(VR1, 2.0, 0.1))
 
@@ -271,7 +271,7 @@ class Test_DC:
         circuit.add(V2,[2,1])
         circuit.add(R1,[2,0])
         print(circuit)
-        result = solve_dc(circuit)
+        result = API_solve_dc(circuit)
         VR1 = result[0][2]
         assert(VR1<1e-6)
 
@@ -286,7 +286,7 @@ class Test_DC:
         circuit.add(V2,[1,2])
         circuit.add(R1,[2,0])
         print(circuit)
-        result = solve_dc(circuit)
+        result = API_solve_dc(circuit)
         VR1 = result[0][2]
         assert(VR1<1e-6)
 
@@ -302,7 +302,7 @@ class Test_DC:
         circuit.add(V1,[0,1])
         circuit.add(R1,[1,0])
         print(circuit)
-        result = solve_dc(circuit)
+        result = API_solve_dc(circuit)
         IR1_1 = result[1][R1.id]
         IR1_2 = result[1][R1]
         assert(IR1_1 == IR1_2)
@@ -326,7 +326,7 @@ class Test_DC:
         circuit.add(VCVS1,[2,1])
         VCVS1.connect((3,2))
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         V12 = voltages[1] - voltages[2]
         V3 = voltages[3]
         Ivcvs = currents[VCVS1]
@@ -354,7 +354,7 @@ class Test_DC:
         circuit.add(I2,[0,3])
         CCVS1.connect(R3)
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         V12 = voltages[1] - voltages[2]
         assert(within(V12, 2, 0.1))
@@ -380,7 +380,7 @@ class Test_DC:
         circuit.add(I2,[0,4])
         CCVS1.connect(V1)
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         V12 = voltages[1] - voltages[2]
         print_currents_voltages(circuit, voltages, currents)
         print('DC_test_11 V12 = ',V12)
@@ -407,7 +407,7 @@ class Test_DC:
         circuit.add(I2,[0,4])
         CCCS1.connect(R3)
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         c12 = currents[CCCS1]
         assert(within(c12, -1.5, 0.1))
@@ -433,7 +433,7 @@ class Test_DC:
         circuit.add(I2,[0,4])
         CCCS1.connect(V1)
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         c12 = currents[CCCS1]
         print_currents_voltages(circuit, voltages, currents)
         assert(within(c12, -1.5, 0.1))
@@ -447,7 +447,7 @@ class Test_DC:
         circuit.add(R1,[1,2])
         circuit.add(V2,[2,0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         for c in currents.keys():
             if not isinstance(c,Component):
                 print('DC_test_13 current ',c,':',currents[c])
@@ -465,7 +465,7 @@ class Test_DC:
         circuit.add(R1,[1,2])
         circuit.add(V2,[2,0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         for c in currents.keys():
             if not isinstance(c,Component):
                 print('DC_test_14 current ',c,':',currents[c])
@@ -483,7 +483,7 @@ class Test_DC:
         circuit.add(V1,[1,2])
         circuit.add(R2,[2,0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         assert(within(voltages[1], -0.5, 0.1))
         assert(within(voltages[2], 0.5, 0.1))
@@ -500,7 +500,7 @@ class Test_DC:
         circuit.add(V1,[2,1])
         circuit.add(R2,[2,0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         assert(within(voltages[1], 0.5, 0.1))
         assert(within(voltages[2], -0.5, 0.1))
@@ -517,7 +517,7 @@ class Test_DC:
         circuit.add(I1,[2,1])
         circuit.add(R1,[2,0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         assert(within(voltages[1], 1.0, 0.1))
         assert(within(voltages[2], -2000.0, 0.1))
@@ -535,7 +535,7 @@ class Test_DC:
         circuit.add(R1,[1,2])
         circuit.add(V2,[2,0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         assert(within(voltages[1], 1.0, 0.1))
         assert(voltages[2] < 1e-6)
@@ -552,7 +552,7 @@ class Test_DC:
         circuit.add(R1,[1,2])
         circuit.add(V2,[0,2])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         assert(within(voltages[1], 1.0, 0.1))
         assert(voltages[2] < 1e-6)
@@ -577,7 +577,7 @@ class Test_DC:
         circuit.add(OA1,[pos,neg,out]) # order is pos, neg, out
         print(circuit)
 
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         assert np.isclose(voltages[pos], voltages[neg], rtol=0.1)
         assert np.isclose(voltages[out], 2*voltages[pos], rtol=0.1)
@@ -597,7 +597,7 @@ class Test_DC:
         circuit.add(cccs1,[1,0])
         cccs1.connect(R1)
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         assert(within(currents[cccs1], 0.002, 0.1))
 
@@ -608,7 +608,7 @@ class Test_DC:
         circuit.add(v1,[0,1])
         circuit.add(cs1,[1,0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         assert(within(currents[cs1], 1, 0.1))
         assert(within(currents[v1], 1, 0.1))
@@ -635,7 +635,7 @@ class Test_DC:
         cccs1.connect(v0)
 
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
 
         assert True
@@ -658,7 +658,7 @@ class Test_DC:
         circuit.add(Vcc, [0,1])
         print(circuit)
 
-        v, i = solve_dc(circuit)
+        v, i = API_solve_dc(circuit)
         print_currents_voltages(circuit, v, i)
         assert(v[4]>0)
 
@@ -673,7 +673,7 @@ class Test_DC:
         circuit.add(R1,[1, 2])
         circuit.add(L1,[2, 0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         # The voltage at node 1 should be 1 volt, as the inductor should not affect the DC voltage.
         assert(within(np.abs(voltages[1]), 1.0, 0.1))
         # No phase shift for DC voltage, so the imaginary part should be close to zero.
@@ -694,7 +694,7 @@ class Test_DC:
         circuit.add(R1,[1, 2])
         circuit.add(C1,[2, 0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         # Voltage at top of resistor should be 1 volt, as the capacitor is an open the DC voltage.
         assert(within(np.abs(voltages[1]),1,0.1))
@@ -717,7 +717,7 @@ class Test_DC:
         circuit.add(V2,[1,2])
         circuit.add(R1,[2,0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         assert(within(np.abs(voltages[2]), 1.0, 0.1))
         assert(within(np.abs(currents[R1.id]), 0.001, 0.1))
         assert(within(np.abs(currents[V2.id]), 0.001, 0.1))
@@ -732,7 +732,7 @@ class Test_DC:
         circuit.add(R1,[1, 2])
         circuit.add(W1,[2, 0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         assert(within(np.abs(voltages[1]), 1.0, 0.1))
         assert(within(np.abs(currents[R1.id]), 0.001, 0.1))
         assert(np.abs(voltages[2]) < 1e-6)
@@ -749,7 +749,7 @@ class Test_DC:
         circuit.add(R1,[1, 2])
         circuit.add(W1,[2, 0])
         print(circuit)
-        voltages, currents = solve_dc(circuit)
+        voltages, currents = API_solve_dc(circuit)
         print_currents_voltages(circuit, voltages, currents)
         assert(within(np.abs(voltages[1]), 1.0, 0.1))
         assert(within(np.abs(currents[R1.id]), 0.001, 0.1))
@@ -772,7 +772,7 @@ class Test_DC:
         circuit.add(VCCS1,[2,3]) # order is (out-, out+, in-, in+)
         VCCS1.connect((1,0))
         print(circuit)
-        _, currents = solve_dc(circuit)
+        _, currents = API_solve_dc(circuit)
         assert(within(np.abs(currents[R3]), 2.5, 0.1))
 
     def test_31(self):
@@ -790,7 +790,7 @@ class Test_DC:
         circuit.add(VCCS1,[2,3])
         VCCS1.connect((2,0))
         print(circuit)
-        _, currents = solve_dc(circuit)
+        _, currents = API_solve_dc(circuit)
         assert(within(np.abs(currents[R3]), 0.001, 0.1))
 
     def test_32(self):
@@ -808,7 +808,7 @@ class Test_DC:
         circuit.add(VCCS1,[2,0])
         VCCS1.connect((0,1))
         print(circuit)
-        _, currents = solve_dc(circuit)
+        _, currents = API_solve_dc(circuit)
         print('AC_test_10, currents[R3]=',currents[R3])
         assert(within(np.abs(currents[R3]), 0.9984, 0.001))
         print('AC_test_10, currents[VCCS1]=',currents[VCCS1])
@@ -823,7 +823,7 @@ class Test_DC:
         circuit.add(V1,[0,1])
         circuit.add(R1,[1,0])
         print(circuit)
-        result = solve_dc(circuit)
+        result = API_solve_dc(circuit)
         IR1_1 = result[1][R1.id]
         IR1_2 = result[1][R1]
         assert(IR1_1 == IR1_2)
@@ -842,7 +842,7 @@ class Test_AC:
         circuit.add(V2,[1,2])
         circuit.add(R1,[2,0])
         print(circuit)
-        _, currents = solve_ac(circuit,freq=1e3)
+        _, currents = API_solve_ac(circuit,freq=1e3)
         IR1 = np.abs(currents[R1])
         assert(IR1 < 1e-6)
 
@@ -857,7 +857,7 @@ class Test_AC:
         circuit.add(V2,[1,2])
         circuit.add(R1,[2,0])
         print(circuit)
-        _, currents = solve_ac(circuit,freq=1e3)
+        _, currents = API_solve_ac(circuit,freq=1e3)
         IR1 = np.abs(currents[R1])
         assert(within(IR1, 0.002, 0.1))
 
@@ -870,7 +870,7 @@ class Test_AC:
         circuit.add(R1,[1,0])
         print(circuit)
         with pytest.raises(TopologyError):
-            voltages, currents = solve_ac(circuit,freq=1e3)
+            voltages, currents = API_solve_ac(circuit,freq=1e3)
 
     def test_4(self):
         # Test a diode in AC simulation
@@ -880,7 +880,7 @@ class Test_AC:
         circuit.add(V1,[0,1])
         circuit.add(D1,[1,0])
         print(circuit)
-        voltages, currents = solve_ac(circuit,freq=1e3)
+        voltages, currents = API_solve_ac(circuit,freq=1e3)
         IV1 = currents[V1]
         ID1 = currents[D1]
         print_currents_voltages(circuit, voltages, currents)
@@ -899,7 +899,7 @@ class Test_AC:
         circuit.add(V1,[0,1])
         circuit.add(D1,[1,0])
         print(circuit)
-        voltages, currents = solve_ac(circuit,freq=1e3)
+        voltages, currents = API_solve_ac(circuit,freq=1e3)
         V_D1 = voltages[1]
         I_V1 = currents[V1]
         I_D1 = currents[D1]
@@ -922,7 +922,7 @@ class Test_AC:
         circuit.add(L2,[2,0])
         circuit.add_instruction(K1)
         print(circuit)
-        voltages, currents = solve_ac(circuit,freq=1e3)
+        voltages, currents = API_solve_ac(circuit,freq=1e3)
         V_L1 = voltages[1]
         V_L2 = voltages[2]
         I_L1 = currents[L1]
@@ -947,7 +947,7 @@ class Test_AC:
         circuit.add(R1,[2,0])
         circuit.add_instruction(K1)
         print(circuit)
-        voltages, currents = solve_ac(circuit,freq=1e3)
+        voltages, currents = API_solve_ac(circuit,freq=1e3)
         V_L1 = voltages[1]
         V_L2 = voltages[2]
         I_L1 = currents[L1]
@@ -970,7 +970,7 @@ class Test_AC:
         circuit.add(L2,[2,0])
         circuit.add_instruction(K1)
         print(circuit)
-        voltages, currents = solve_ac(circuit,freq=1e3)
+        voltages, currents = API_solve_ac(circuit,freq=1e3)
         V_L1 = voltages[1]
         V_L2 = voltages[2]
         I_L1 = currents[L1]

@@ -17,7 +17,7 @@ circuit.add(D1, [2, 0])
 print(circuit)
 
 v_ = np.linspace(-.1, 1, 100)
-v, i = dc_sweep(circuit, V1, v_, show_output=True)
+v, i = API_dc_sweep(circuit, V1, v_, show_output=True)
 
 vd_ = magify(v_pivot(v)[2])
 id_ = magify(i_pivot(i)[D1])

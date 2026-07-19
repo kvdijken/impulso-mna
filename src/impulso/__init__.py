@@ -1,4 +1,4 @@
-from .acdc import Solver_ACDC, solve_ac, solve_dc, Statistics, Statistics
+from .acdc import Solver_ACDC, API_solve_ac, API_solve_dc, Statistics, Statistics
 from .base import TopologyError, Analysis
 from .circuit import Circuit
 from .components.array import Array
@@ -23,7 +23,7 @@ from .sources.sinusoidalcurrentsource import SinusoidalCurrentSource
 from .sources.sinusoidalvoltagesource import SinusoidalVoltageSource
 from .sources.whitenoise import WhiteNoise
 from .sources.source import VoltageSource, PowerSource
-from .sweep import ac_sweep, dc_sweep
+from .sweep import API_ac_sweep, API_dc_sweep
 #from .transient import solve_transient, solve_transient_until_steady_state
 from .sources.vccs import VCCS
 from .sources.vcvs import VCVS

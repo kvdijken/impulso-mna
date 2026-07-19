@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-from impulso import Circuit, Capacitor, Resistor, SinusoidalVoltageSource, ac_sweep
+from impulso import Circuit, Capacitor, Resistor, SinusoidalVoltageSource, API_ac_sweep
 
 
 plt.rcParams['axes.xmargin'] = 0
@@ -19,7 +19,7 @@ circuit.add(R1, [2, 0])
 print(circuit)
 
 f_ = np.logspace(1, 6, 1000)
-results = ac_sweep(circuit, f_, show_output=True) # type: ignore
+results = API_ac_sweep(circuit, f_, show_output=True) # type: ignore
 
 vout = []
 for f in f_:

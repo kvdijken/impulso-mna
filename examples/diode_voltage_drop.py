@@ -13,7 +13,7 @@ circuit.add(D1, [2, 0])
 
 print(circuit)
 
-voltages, currents = solve_dc(circuit, show_output=True)
+voltages, currents = API_solve_dc(circuit, show_output=True)
 
 v2 = voltages[2] # type: ignore
 print("Voltage 2:", np.real(v2))

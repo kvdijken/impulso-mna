@@ -3,7 +3,7 @@ import numpy as np
 
 #from labellines import labelLines
 
-from impulso import profile, NPN, Circuit, DCVoltageSource, DCCurrentSource, solve_dc, Statistics
+from impulso import profile, NPN, Circuit, DCVoltageSource, DCCurrentSource, API_solve_dc, Statistics
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -37,7 +37,7 @@ def main():
             ic = []
             for vce in vce_:
                 c = circuit(ib/1000,vce)
-                v, i = solve_dc(c,stats=stats)
+                v, i = API_solve_dc(c,stats=stats)
                 ic.append(-np.real(i['Q1'][collector])*1000) # type: ignore
             plt.plot(vce_, ic, 'k', lw=0.75, label=f"Ib={ib:.2f}mA")
 
