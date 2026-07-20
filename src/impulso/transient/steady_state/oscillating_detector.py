@@ -13,41 +13,34 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
 
     __id__: str = OSCILLATING_STEADY_STATE
 
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        _lags = correlation_lags(self._window, self._window)
+        self._mask = _lags > 0
+        self._lags_pos = _lags[self._mask]
+
     def _determine_period(self, x: Signal) -> Tuple[int, float]:
         '''
         Determine the period of the signal using autocorrelation.
         Returns the period in samples and the correlation at that period.
         If no period is found, returns (0, 0.0).
         '''
+        # Remove DC component
+        y = x - np.mean(x, axis=1, keepdims=True)
 
-        # Determine the period of the signal using autocorrelation
+        # Normalize to unit variance
+        std = np.std(y, axis=1, keepdims=True)
+        std[std == 0] = 1
+        y /= std
 
-        # Prepare a auto correlation matrix
-        corr = np.zeros(2*len(x[0])-1)
+        # Correlate all rows simultaneously
+        corr = correlate(y, y)
 
-        # Calculate the autocorrelation for each relevant signal (each row of x)
-        # and sum them up to get a combined autocorrelation
-        for i in range(x.shape[0]):
-            # Remove the mean because the DC component otherwise
-            # dominates the autocorrelation and can obscure the
-            # periodic structure.
-            y = x[i] - np.mean(x[i])
-            # Normalize the signal to have unit variance to avoid scaling issues
-            y /= np.std(y) if np.std(y) != 0 else 1
-            # Add the autocorrelation of the current signal to the combined
-            # autocorrelation
-            c = correlate(y, y, mode='full')
-            corr += c
-
-        lags = correlation_lags(self._window, self._window)
-
-        # Keep only positive lags
-        mask = lags > 0
-        corr_pos = corr[mask]
-        lags_pos = lags[mask]
+        # Keep only the autocorrelation row
+        corr_pos = corr[y.shape[0] - 1][self._mask]
 
         # Find peaks in the correlation
-        peaks, _ = find_peaks(corr_pos)
+        peaks, _ = find_peaks(corr_pos) # indices of the peaks in corr_pos
 
         if peaks.size == 0:
             # No peaks found, treat as DC
@@ -56,39 +49,38 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
         # Noise in the signal may cause peaks as well.
         # Find the largest non-zero peak, that will
         # give us the period
-        i = peaks[np.argmax(corr_pos[peaks])]
-        period_samples = lags_pos[i]
+        i = peaks[np.argmax(corr_pos[peaks])] # index of the highest peak in corr_pos
+
+        lag = self._lags_pos[i] # unit: samples
 
         # Calculate the correlation at the detected period
         correlation = corr_pos[i] / np.max(corr_pos)
 
-        return period_samples, correlation # type: ignore
-
+        return lag, correlation # type: ignore
 
 
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateAnalysisStatus:
-        met, result = self.prerequisites_met(ctx, x.shape[1], x.shape[0])
-        if met:
-            # Get the data to test for steady state
-            tail = x[:,-self._window:]
+        result = ctx.result
+        # Get the data to test for steady state
+        tail = x[:,-self._window:]
 
-            # Try to determine the period of the signal
-            period, correlation = self._determine_period(tail) # period is in samples, not seconds
+        # Try to determine the period of the signal
+        period, correlation = self._determine_period(tail) # period is in samples, not seconds
 
-            if (period > 0) and (period <= self._window // 2):
-                # Compare the last period with the previous period
-                # If the difference is below tolerance, we are in
-                # steady state
-                last = tail[:,-period:]
-                prev = tail[:,-2*period:-period]
-                diff_abs = np.abs(last - prev)
-                rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
+        if (period > 0) and (period <= self._window // 2):
+            # Compare the last period with the previous period
+            # If the difference is below tolerance, we are in
+            # steady state
+            last = tail[:,-period:]
+            prev = tail[:,-2*period:-period]
+            diff_abs = np.abs(last - prev)
+            rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
 
-                result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
-                result.relative_error = np.max(diff_abs)
-                result.estimated_period = period * ctx.dt
-                result.periods_checked = 2
-                result.correlation = correlation
+            result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
+            result.relative_error = np.max(diff_abs)
+            result.estimated_period = period * ctx.dt
+            result.periods_checked = 2
+            result.correlation = correlation
         return result
 
 

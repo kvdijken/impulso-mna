@@ -122,7 +122,7 @@ class SteadyStateDetector(ABC):
     def prerequisites_met(self,
                           ctx: Context,
                           steps: int,
-                          signals: Optional[int] = None,
+                          signals: Optional[int] = None, # number of signals on which this analysis is based
                           status_class: Type[SteadyStateAnalysisStatus] = SteadyStateAnalysisStatus) -> Tuple[bool, SteadyStateAnalysisStatus]:
         '''
         Checks if all prerequisites are met to check for steady state detection:
@@ -233,7 +233,7 @@ def API_new_solve_transient_until_steady_state(circuit: Circuit,
             # that all datastructure have been constructed.
             initialise(ctx)
             _first_time = False
-            
+
         ctx.result.signals = _rows
 
         # Create history array

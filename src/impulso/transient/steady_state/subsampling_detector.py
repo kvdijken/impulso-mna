@@ -17,7 +17,6 @@ class SubsamplingDetector(SteadyStateDetector):
 
     __id__: str = SUBSAMPLING_STEADY_STATE
 
-
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         _lags = correlation_lags(self._window, self._window)
@@ -74,51 +73,48 @@ class SubsamplingDetector(SteadyStateDetector):
 
 
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateAnalysisStatus:
-    #    met, result = self.prerequisites_met(ctx, x.shape[0], x.shape[1])
-        met = True
         result = ctx.result
-        if met:
-            # Get the data to test for steady state
-            tail = x[:,-self._window:]
+        # Get the data to test for steady state
+        tail = x[:,-self._window:]
 
-            # Try to determine the period of the signal
-            period, correlation = self._determine_period(tail) # period is in samples (can be fractional), not seconds
+        # Try to determine the period of the signal
+        period, correlation = self._determine_period(tail) # period is in samples (can be fractional), not seconds
 
-            # Compare the last period with the previous period
-            # If the difference is below tolerance, we are in
-            # steady state
+        # Compare the last period with the previous period
+        # If the difference is below tolerance, we are in
+        # steady state
 
-            # period is a subsampled period
-            t = np.arange(tail.shape[1]) # time axis, 1D
+        # period is a subsampled period
+        t = np.arange(tail.shape[1]) # time axis, 1D
 
-            # Create a function to calculate the signal in
-            # the previous period at subsample times.
-            interp_fn = PchipInterpolator(t, tail, axis=1)
+        # Create a function to calculate the signal in
+        # the previous period at subsample times.
+        interp_fn = PchipInterpolator(t, tail, axis=1)
 
-            # Only compare the parts of the signal where both
-            # signals are inside the original window, so no
-            # extrapolation occurs.
-            valid = t >= period
+        # Only compare the parts of the signal where both
+        # signals are inside the original window, so no
+        # extrapolation occurs.
+        valid = t >= period
 
-            # Create the shifted signal (previous period)
-            # at subsample intervals, within the valid range
-            prev = interp_fn(t[valid] - period)
+        # Create the shifted signal (previous period)
+        # at subsample intervals, within the valid range
+        prev = interp_fn(t[valid] - period)
 
-            # Last period within the valid range
-            last = tail[:,valid]
+        # Last period within the valid range
+        last = tail[:,valid]
 
-            # Check if the shifted previous period and the
-            # last period (only in valid range) overlap
+        # Check if the shifted previous period and the
+        # last period (only in valid range) overlap
 
-            diff_abs = np.abs(last - prev)
-            rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
-            relative_error = np.abs(diff_abs) / np.maximum(rms_last, 1e-12) # protect against divbyzero
+        diff_abs = np.abs(last - prev)
+        rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
+        relative_error = np.abs(diff_abs) / np.maximum(rms_last, 1e-12) # protect against divbyzero
 
-            result.relative_error = np.max(relative_error)
-            result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
-            result.estimated_period = period * ctx.dt
-            result.periods_checked = 2
-            result.correlation = correlation
+        result.relative_error = np.max(relative_error)
+        result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
+        result.estimated_period = period * ctx.dt
+        result.periods_checked = 2
+        result.correlation = correlation
         return result
 
 

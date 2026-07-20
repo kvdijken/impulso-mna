@@ -38,7 +38,7 @@ def do_it():
     return t,v,i,transient_result
 
 t, v, i,transient_result = do_it()
-print("\n" + str(transient_result))
+print(str(transient_result))
 
 plt.plot(t,v[1],'r',label='in')
 plt.plot(t,v[2],'k',label='out')
