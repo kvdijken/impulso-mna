@@ -278,8 +278,6 @@ class Solver_ACDC():
             self._stamp()
             x_prev = self.ctx.x # no deepcopy needed as in the next line ctx.x will get newly allocated array
             self.ctx.x = self._solve_matrix_equation()
-            if return_real:
-                self.ctx.x = np.real(self.ctx.x) # type: ignore
             if self._has_nonlinear_components():
                 attempts += 1
                 if attempts >= check_for_convergence_after:
@@ -300,8 +298,8 @@ class Solver_ACDC():
                                 self._stats.max_resolves = attempts
             else:
                 converged = True
-        voltages = self._extract_node_voltages()
-        currents = self._extract_currents()
+        voltages = self._extract_node_voltages(return_real)
+        currents = self._extract_currents(return_real)
         if os.environ.get("IMPULSO_DEBUG", '0') == '1':
             print("Y-matrix:\n", self.ctx.Y,"\n")
             print("x-vector:\n", self.ctx.x, "\n")
@@ -342,19 +340,25 @@ class Solver_ACDC():
         return err < tol
 
 
-    def _extract_currents(self) -> dict:
+    def _extract_currents(self,
+                          return_real: bool
+                          ) -> dict:
         currents = {}
         for comp in self._current_components:
             i = comp.current(self.ctx)
+            if return_real:
+                i = i.real
             currents[comp.id] = i # by id
             currents[comp] = i # by Component
         return currents
 
 
-    def _extract_node_voltages(self) -> Dict[Node, complex]: # dict node id -> voltage
+    def _extract_node_voltages(self,
+                               return_real: bool
+                               ) -> Dict[Node, complex]: # dict node id -> voltage
         '''
         '''
-        voltages = {node: self.ctx.x[i] for node, i in self.node_index.items()}
+        voltages = {node: self.ctx.x[i].real if return_real else self.ctx.x[i] for node, i in self.node_index.items()}
         voltages[self.ground_node] = 0.0
         return voltages
 

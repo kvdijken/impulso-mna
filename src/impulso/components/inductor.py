@@ -149,6 +149,7 @@ class InductorGroup(StampingHelper):
             elif ctx.analysis_type == Analysis.TRANSIENT:
                 self._stamp_transient(ctx)
 
+
     def current(self, ctx: Context) -> complex:
         raise NotImplementedError("InductorGroup does not have a current, it's just a helper for managing inductors")
 

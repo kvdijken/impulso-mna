@@ -127,7 +127,8 @@ class Solver_Transient(Solver_ACDC):
                 vc_[idx_[n]] = ic_voltages[n]
             # currents
             for c in self.components:
-                vc_[idx_[c]] = np.abs(ic_currents[c])
+                if c.returns_current():
+                    vc_[idx_[c]] = np.abs(ic_currents[c])
 
             size_steps = self.INITIAL_SIZE # current size of the vc_ array
             steps_done = 1 # number of timesteps done
@@ -151,12 +152,6 @@ class Solver_Transient(Solver_ACDC):
             self.ctx.t = 0.
             self.ctx.dt = dt
 
-            # Prepare history with the initial voltages for all nodes
-            # now at t=0
-            # voltage_history and current_history are of type List[Dict[K,Any]]
-#            self.ctx.voltage_history = [ic_voltages.copy()] # pyright: ignore[reportAttributeAccessIssue]
-#            self.ctx.current_history = [ic_currents.copy()] # pyright: ignore[reportAttributeAccessIssue]
-
             self._reset_cache() # clear cache after initial conditions have been set and solved for,
                                 # so that we don't accidentally use cached values from the IC solve
                                 # during the transient solve
@@ -177,22 +172,18 @@ class Solver_Transient(Solver_ACDC):
 
                         steps_done += 1
                         time_[steps_done-1] = self.ctx.t
-#                        time_.append(self.ctx.t)
 
                         for n in self._all_nodes():
                             vc_[idx_[n],steps_done-1] = v[n]
                         for c in self.components:
-                            vc_[idx_[c],steps_done-1] = i[c]
-#                        voltages_.append(v)
-#                        currents_.append(i)
+                            if c.returns_current():
+                                vc_[idx_[c],steps_done-1] = i[c]
 
                         self.ctx.steps = steps_done # type: ignore
                         self.ctx.vc_ = vc_ # type: ignore
 
                         if show_output:
                             progress.update(self.ctx.t)
-#                        self.ctx.voltage_history.append(v.copy()) # pyright: ignore[reportAttributeAccessIssue]
-#                        self.ctx.current_history.append(i.copy()) # pyright: ignore[reportAttributeAccessIssue]
                         for comp in self.components:
                             comp.update_state(self.ctx)
                         transient_result = cond_fn(self.ctx)

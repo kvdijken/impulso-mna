@@ -236,20 +236,33 @@ def API_new_solve_transient_until_steady_state(circuit: Circuit,
 
         ctx.result.signals = _rows
 
+        # TODO: filling the history array can be optimised.
+        # Using the mean steady state detector, constructing
+        # the history array takes about 10% of the total
+        # running time. Now it is created and filled
+        # from the first timestep to the current timestep.
+        # It can be created during initialisation, and
+        # then added to every time. If it is not large enough,
+        # just use numpy.pad() to extend it and make it
+        # as large as ctx.idx_
+
         # Create history array
-        history = np.zeros((_rows,ctx.steps)) # holder current AND voltage history
+        history = np.zeros((_rows,window)) # holder for inductor current AND capcitor voltage history
+
+        start = max(0,ctx.steps-window) # start index from which to construct the history
+                                        # for the steady state detectors.
 
         # Collect the capacitor voltage histories
         for i, nodes in enumerate(capacitor_nodes):
             # Get the voltage history for both terminals
-            v0 = ctx.vc_[ctx.idx_[nodes[0]], 0:ctx.steps]
-            v1 = ctx.vc_[ctx.idx_[nodes[1]], 0:ctx.steps]
+            v0 = ctx.vc_[ctx.idx_[nodes[0]], start:ctx.steps]
+            v1 = ctx.vc_[ctx.idx_[nodes[1]], start:ctx.steps]
             history[i] = v1 - v0 # pyright: ignore[reportOperatorIssue]
 
         # Collect the inductor current histories
         j = len(_capacitors)
         for i, ind in enumerate(_inductors):
-            history[i+j] = ctx.vc_[ctx.idx_[ind]]
+            history[i+j] = ctx.vc_[ctx.idx_[ind], start:ctx.steps]
 
         return _detector.steady_state(x=history, ctx=ctx)
 

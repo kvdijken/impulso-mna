@@ -25,16 +25,14 @@ class MeanSteadyStateDetector(SteadyStateDetector):
     __id__: str = MEAN_STEADY_STATE
 
     def steady_state(self, x: Signal, ctx: Context) -> MeanSteadyStateAnalysisStatus:
-        met, result = self.prerequisites_met(ctx, x.shape[1], x.shape[0], MeanSteadyStateAnalysisStatus)
-        if met:
-            half = self._window // 2
-            mean_last = np.mean(x[:,-half:])
-            mean_prev = np.mean(x[:,-2*half:-half])
-            mean_diff = np.abs(mean_last - mean_prev)
-            result.steady = mean_diff < self._abs_tol
-            result.relative_error = mean_diff / mean_last
-            result.mean = mean_last # type: ignore
-        return result # type: ignore
+        half = self._window // 2
+        mean_last = np.mean(x[:,-half:])
+        mean_prev = np.mean(x[:,-2*half:-half])
+        mean_diff = np.abs(mean_last - mean_prev)
+        ctx.result.steady = mean_diff < self._abs_tol
+        ctx.result.relative_error = mean_diff / mean_last
+        ctx.result.mean = mean_last # type: ignore
+        return ctx.result # type: ignore
 
 
 registry.register(MeanSteadyStateDetector)
