@@ -67,7 +67,7 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
 
 
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateAnalysisStatus:
-        met, result = self.prerequisites_met(ctx, x)
+        met, result = self.prerequisites_met(ctx, x.shape[1], x.shape[0])
         if met:
             # Get the data to test for steady state
             tail = x[:,-self._window:]

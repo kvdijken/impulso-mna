@@ -15,7 +15,7 @@ class DCSteadyStateDetector(SteadyStateDetector):
     __id__: str = CONSTANT_STEADY_STATE
 
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateAnalysisStatus:
-        met, result = self.prerequisites_met(ctx, x)
+        met, result = self.prerequisites_met(ctx, x.shape[1], x.shape[0])
         if met:
             tail = x[:,-self._window:]
             std = np.std(tail,axis=1)

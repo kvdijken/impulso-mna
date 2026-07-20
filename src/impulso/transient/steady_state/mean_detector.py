@@ -25,7 +25,7 @@ class MeanSteadyStateDetector(SteadyStateDetector):
     __id__: str = MEAN_STEADY_STATE
 
     def steady_state(self, x: Signal, ctx: Context) -> MeanSteadyStateAnalysisStatus:
-        met, result = self.prerequisites_met(ctx, x, MeanSteadyStateAnalysisStatus)
+        met, result = self.prerequisites_met(ctx, x.shape[1], x.shape[0], MeanSteadyStateAnalysisStatus)
         if met:
             half = self._window // 2
             mean_last = np.mean(x[:,-half:])

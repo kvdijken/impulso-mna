@@ -114,14 +114,15 @@ class SteadyStateDetector(ABC):
         # Is the current time after the "until" time? If so, return True
         return self._until is not None and ctx.t > self._until
 
-    def insufficient_data(self, ctx: Context, x: Signal) -> bool:
+    def insufficient_data(self, ctx: Context, steps: int) -> bool:
         # Check if there is sufficient data
         # second dimension is time
-        return x.shape[1] < self._after / ctx.dt + self._window
+        return steps < self._after / ctx.dt + self._window
 
     def prerequisites_met(self,
                           ctx: Context,
-                          x: Signal,
+                          steps: int,
+                          signals: Optional[int] = None,
                           status_class: Type[SteadyStateAnalysisStatus] = SteadyStateAnalysisStatus) -> Tuple[bool, SteadyStateAnalysisStatus]:
         '''
         Checks if all prerequisites are met to check for steady state detection:
@@ -137,23 +138,23 @@ class SteadyStateDetector(ABC):
         - too_soon = False, but True if it is too soon to detect (see above)
         - too_late = False, but True if it is too late (see above)
         '''
-        if x.ndim != 2:
-            raise ValueError("Expected a 2D array")
+#        if x.ndim != 2:
+#            raise ValueError("Expected a 2D array")
 
         # Check if the prerequisites for steady state detection are met
-        if self.too_soon(ctx) or self.insufficient_data(ctx, x):
+        if self.too_soon(ctx) or self.insufficient_data(ctx,steps):
             return False, status_class(window=self._window,
                                                     simulation_time=ctx.t,
-                                                    signals=x.shape[0],
+                                                    signals=signals,
                                                     too_soon=True)
         if self.too_late(ctx):
             return False, status_class(window=self._window,
                                                     simulation_time=ctx.t,
-                                                    signals=x.shape[0],
+                                                    signals=signals,
                                                     too_late=True)
         return True, status_class(window=self._window,
                                                simulation_time=ctx.t,
-                                               signals=x.shape[0])
+                                               signals=signals)
 
     @abstractmethod
     def steady_state(self,
@@ -223,13 +224,17 @@ def API_new_solve_transient_until_steady_state(circuit: Circuit,
         '''This is the function that checks if steady state has been reached.'''
         nonlocal _first_time
 
-        # TODO: do not do anything if prerequisites are not met. What to return?
+        met, ctx.result = _detector.prerequisites_met(ctx, steps=ctx.steps)
+        if not met:
+            return ctx.result
 
         if _first_time:
             # We cannot initialise earlier, because we must be sure
             # that all datastructure have been constructed.
             initialise(ctx)
             _first_time = False
+            
+        ctx.result.signals = _rows
 
         # Create history array
         history = np.zeros((_rows,ctx.steps)) # holder current AND voltage history

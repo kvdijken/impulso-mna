@@ -15,7 +15,7 @@ _vc = 10
 abs_tol = 0.25
 rel_tol = 0.25
 dt = 1e-5
-sigma = 1
+sigma = .5
 
 
 V = SinusoidalVoltageSource(amplitude=_v, frequency=_f, id='V')

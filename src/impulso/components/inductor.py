@@ -214,14 +214,11 @@ class Inductor(Component):
         return False
 
     def augments(self, ctx: Context) -> bool:
+        # TODO: check
         if ctx.analysis_type != Analysis.IC:
             return True
         else:
-            # TODO: Is this correct, not the other way round?
             return True
-            return not self._has_initial_condition()
-
-        return ctx.analysis_type != Analysis.IC or not self._has_initial_condition()
 
     def current(self, ctx: Context) -> complex:
         augm = ctx.augm_query_fn(self)

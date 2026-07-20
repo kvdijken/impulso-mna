@@ -74,7 +74,9 @@ class SubsamplingDetector(SteadyStateDetector):
 
 
     def steady_state(self, x: Signal, ctx: Context) -> SteadyStateAnalysisStatus:
-        met, result = self.prerequisites_met(ctx, x)
+    #    met, result = self.prerequisites_met(ctx, x.shape[0], x.shape[1])
+        met = True
+        result = ctx.result
         if met:
             # Get the data to test for steady state
             tail = x[:,-self._window:]
