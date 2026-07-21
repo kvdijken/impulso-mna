@@ -115,6 +115,7 @@ class Component(CircuitItem):
     Base class for all circuit components.
     """
 
+    # TODO Extend for initial conditions
     def __repr__(self) -> str:
         value = self.__value__()
         _type_name = self.__component_typename__()

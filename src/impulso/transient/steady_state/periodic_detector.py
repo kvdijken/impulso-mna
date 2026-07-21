@@ -1,4 +1,4 @@
-from typing import Tuple
+from typing import Tuple, Type
 from dataclasses import dataclass
 
 import numpy as np
@@ -10,7 +10,7 @@ from ...components.component import Context
 from .steady_state_detector import SteadyStateDetector, SteadyStateAnalysisStatus, Signals, registry
 
 
-OSCILLATING_STEADY_STATE = "oscillating_detector"
+PERIODIC_STEADY_STATE = "oscillating_detector"
 
 @dataclass
 class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
@@ -30,9 +30,11 @@ class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
         return s
 
 
-class OscillatingSteadyStateDetector(SteadyStateDetector):
+class PeriodicSteadyStateDetector(SteadyStateDetector):
 
-    __id__: str = OSCILLATING_STEADY_STATE
+    __id__: str = PERIODIC_STEADY_STATE
+
+    status_class: Type[SteadyStateAnalysisStatus] = PeriodicSteadyStateAnalysisStatus
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -83,7 +85,8 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
     def steady_state(self, x: Signals, ctx: Context) -> SteadyStateAnalysisStatus:
         result = ctx.result
         # Get the data to test for steady state
-        tail = x[:,-self._window:]
+#        tail = x[:,-self._window:]
+        tail = x
 
         # Try to determine the period of the signal
         period, correlation = self._determine_period(tail) # period is in samples, not seconds
@@ -106,4 +109,4 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
 
 
 
-registry.register(OscillatingSteadyStateDetector)
+registry.register(PeriodicSteadyStateDetector)

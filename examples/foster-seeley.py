@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from impulso import *
-from impulso.transient import API_new_solve_transient_until_steady_state, OSCILLATING_STEADY_STATE, SUBSAMPLING_STEADY_STATE, MEAN_STEADY_STATE
+from impulso.transient import API_new_solve_transient_until_steady_state, PERIODIC_STEADY_STATE, SUBSAMPLING_STEADY_STATE, MEAN_STEADY_STATE
 
 plt.rcParams['axes.xmargin'] = 0
 

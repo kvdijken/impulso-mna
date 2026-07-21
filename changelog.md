@@ -10,6 +10,11 @@
 - Gaussian white noise generator added
 - Random voltage source added.
 - prefixed API simulation functions with API_
+- new example program phase_shift_oscillator_bjt,py which simulates a
+  BJT phase shift oscillator and runs a transient analysis on it
+  until steady state has been detected.
+
+
 
 
 ## [2.2.2] - 2026-06-25

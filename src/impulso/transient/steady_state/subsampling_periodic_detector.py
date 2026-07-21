@@ -1,4 +1,4 @@
-from typing import Tuple
+from typing import Tuple, Type
 import numpy as np
 
 import scipy
@@ -6,7 +6,7 @@ from scipy.signal import correlate, correlation_lags, find_peaks
 from scipy.interpolate import PchipInterpolator
 
 from ...components.component import Context
-from .steady_state_detector import SteadyStateDetector, Signals, registry
+from .steady_state_detector import SteadyStateDetector, Signals, registry, SteadyStateAnalysisStatus
 from .periodic_detector import PeriodicSteadyStateAnalysisStatus
 
 
@@ -17,6 +17,7 @@ class SubsamplingDetector(SteadyStateDetector):
     '''Steady state detector for oscillating signals with subsampling'''
 
     __id__: str = SUBSAMPLING_STEADY_STATE
+    status_class: Type[SteadyStateAnalysisStatus] = PeriodicSteadyStateAnalysisStatus
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -76,7 +77,8 @@ class SubsamplingDetector(SteadyStateDetector):
     def steady_state(self, x: Signals, ctx: Context) -> PeriodicSteadyStateAnalysisStatus:
         result = ctx.result
         # Get the data to test for steady state
-        tail = x[:,-self._window:]
+#        tail = x[:,-self._window:]
+        tail = x
 
         # Try to determine the period of the signal
         period, correlation = self._determine_period(tail) # period is in samples (can be fractional), not seconds

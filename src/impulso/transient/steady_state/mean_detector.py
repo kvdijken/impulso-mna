@@ -5,6 +5,7 @@ two windows of length self._window/2.
 This may be useful for noisy signals on top
 of a slowly changing signal.
 '''
+from typing import Type
 from dataclasses import dataclass
 
 import numpy as np
@@ -42,6 +43,7 @@ class MeanSteadyStateDetector(SteadyStateDetector):
     '''
 
     __id__: str = MEAN_STEADY_STATE
+    status_class: Type[SteadyStateAnalysisStatus] = MeanSteadyStateAnalysisStatus
 
     def steady_state(self, x: Signals, ctx: Context) -> MeanSteadyStateAnalysisStatus:
         half = self._window // 2

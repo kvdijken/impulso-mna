@@ -111,11 +111,13 @@ class SteadyStateDetector(ABC):
         # second dimension is time
         return steps < self._after / ctx.dt + self._window
 
+    status_class: Type[SteadyStateAnalysisStatus] = SteadyStateAnalysisStatus
+
     def prerequisites_met(self,
                           ctx: Context,
                           steps: int,
                           signals: Optional[int] = None, # number of signals on which this analysis is based
-                          status_class: Type[SteadyStateAnalysisStatus] = SteadyStateAnalysisStatus) -> Tuple[bool, SteadyStateAnalysisStatus]:
+                          ) -> Tuple[bool, SteadyStateAnalysisStatus]:
         '''
         Checks if all prerequisites are met to check for steady state detection:
         - Has sufficient time passed to start (ctx.t >= self._after)?
@@ -135,16 +137,16 @@ class SteadyStateDetector(ABC):
 
         # Check if the prerequisites for steady state detection are met
         if self.too_soon(ctx) or self.insufficient_data(ctx,steps):
-            return False, status_class(window=self._window,
+            return False, self.status_class(window=self._window,
                                                     simulation_time=ctx.t,
                                                     signals=signals,
                                                     too_soon=True)
         if self.too_late(ctx):
-            return False, status_class(window=self._window,
+            return False, self.status_class(window=self._window,
                                                     simulation_time=ctx.t,
                                                     signals=signals,
                                                     too_late=True)
-        return True, status_class(window=self._window,
+        return True, self.status_class(window=self._window,
                                                simulation_time=ctx.t,
                                                signals=signals)
 

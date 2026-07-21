@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 from impulso import *
+from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -8,26 +9,29 @@ f = 4000
 c = 2.4e-9
 r = 1 / (2 * np.pi * c * f * np.sqrt(6))
 rc = 1000
-rb = r
-re = rc/29 / 1.1
+rb = 60_000
+re = 10
 
 # Components
 V1 = DCVoltageSource(voltage=9, id='V1')
 Q1 = NPN(id='Q1')
 R1 = Resistor(resistance=r, id='R1')
 R2 = Resistor(resistance=r, id='R2')
+R3 = Resistor(resistance=r, id='R3')
 Rb = Resistor(resistance=rb, id='Rb')
 Rc = Resistor(resistance=rc, id='Rc')
 Re = Resistor(resistance=re, id='Re')
-C1 = Capacitor(capacitance=c, initial_voltage=1, id='C1')
+C1 = Capacitor(capacitance=c, id='C1')
 C2 = Capacitor(capacitance=c, id='C2')
 C3 = Capacitor(capacitance=c, id='C3')
+C4 = Capacitor(capacitance=1e-12, id='C4', initial_voltage=1)
+
 
 # Nodes
 E = 'E'
 B = 'B'
 C = 'C'
-GND = 0
+GND = 'GND'
 VCC = 'VCC'
 
 # Circuit
@@ -38,21 +42,41 @@ circuit.add(C2, [2,3])
 circuit.add(C3, [3,B])
 circuit.add(R1, [2,GND])
 circuit.add(R2, [3,GND])
+circuit.add(R3, [B,GND])
 circuit.add(Rb, [VCC,B])
 circuit.add(Rc, [VCC,C])
-circuit.add(Q1,[E,B,C])
-circuit.add(Re,[E,GND])
+circuit.add(Q1, [E,B,C])
+circuit.add(Re, [E,GND])
+circuit.add(C4, [GND,B])
 
 print(circuit)
 
+tol = 5e-3
+
 # Simulate
-t, v, i, result = API_solve_transient_fixed_time(circuit=circuit,
-                                                 t_stop=5e-3,
-                                                 dt=1e-5,
-                                                 show_output=True)
+if False:
+    t, v, i, result = API_solve_transient_fixed_time(circuit=circuit,
+                                                    t_stop=1e-2,
+                                                    dt=1e-6,
+                                                    show_output=True)
+else:
+    t, v, i, result = API_new_solve_transient_until_steady_state(
+                                                    circuit=circuit,
+                                                    dt=1e-6,
+                                                    window_time=1e-3,
+                                                    detector_id=SUBSAMPLING_STEADY_STATE,
+                                                    abs_tol=tol,
+                                                    rel_tol=1e-2,
+                                                    show_output=True)
+
+print("\n"+str(result))
 
 # Plot
 plt.plot(t,v[C],'k')
+plt.suptitle('BJT Phase Shift Oscillator')
+plt.title('Transient analysis until steady state detected')
+plt.xlabel('Time (s)')
+plt.ylabel('Collector voltage (V)')
 plt.grid()
 plt.show()
 
