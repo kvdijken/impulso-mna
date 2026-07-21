@@ -6,7 +6,7 @@ from scipy.signal import correlate, correlation_lags, find_peaks
 
 from quantiphy import Quantity
 
-from ...components.component import Context
+from ...components.component import Context, Component
 from .steady_state_detector import SteadyStateDetector, SteadyStateAnalysisStatus, Signals, registry
 
 
@@ -19,6 +19,13 @@ class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
     period: float | str = "N\\A" # in seconds, not samples
     periods_checked: int | str = "N\\A" # number of periods checked
 
+    # for debugging:
+    rms_last: float | str = "N\\A"
+    abs_diff: float | str = "N\\A"
+    rel_err: float | str = "N\\A"
+    critical: Component = None
+
+
     def __str__(self):
         s = super().__str__()
         if self.period != "N\\A":
@@ -27,6 +34,10 @@ class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
             s += f"  Estimated frequency: {Quantity(frequency,'Hz').render()}\n"
             s += f"  Correlation at estimated period: {self.correlation:.6f}\n"
             s += f"  Periods checked: {self.periods_checked}\n"
+            s += f"  Max. absolute difference: {self.abs_diff}\n"
+            s += f"  RMS: {self.rms_last}\n"
+            s += f"  Relative error per signal: {self.rel_err}\n"
+            s += f"  Critical component: {self.critical.id}\n"
         return s
 
 
@@ -83,7 +94,7 @@ class PeriodicSteadyStateDetector(SteadyStateDetector):
 
 
     def steady_state(self, x: Signals, ctx: Context) -> SteadyStateAnalysisStatus:
-        result = ctx.result
+        result: PeriodicSteadyStateAnalysisStatus = ctx.result # type: ignore
         # Get the data to test for steady state
 #        tail = x[:,-self._window:]
         tail = x
@@ -105,6 +116,11 @@ class PeriodicSteadyStateDetector(SteadyStateDetector):
             result.period = period * ctx.dt
             result.periods_checked = 2
             result.correlation = correlation
+
+            # for debugging
+            result.rms_last = rms_last
+            result.abs_diff = diff_abs
+
         return result
 
 

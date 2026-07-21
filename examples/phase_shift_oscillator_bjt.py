@@ -51,7 +51,8 @@ circuit.add(C4, [GND,B])
 
 print(circuit)
 
-tol = 5e-3
+abs_tol = 5e-3
+rel_tol = 1e-2
 
 # Simulate
 if False:
@@ -65,8 +66,8 @@ else:
                                                     dt=1e-6,
                                                     window_time=1e-3,
                                                     detector_id=SUBSAMPLING_STEADY_STATE,
-                                                    abs_tol=tol,
-                                                    rel_tol=1e-2,
+                                                    abs_tol=abs_tol,
+                                                    rel_tol=rel_tol,
                                                     show_output=True)
 
 print("\n"+str(result))

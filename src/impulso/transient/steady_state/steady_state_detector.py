@@ -192,22 +192,31 @@ def API_new_solve_transient_until_steady_state(
     capacitor_nodes: List[Tuple[Node,Node]] # capacitor nodes, used to calculate cap voltage history
 
     def initialise(ctx: Context) -> None:
-        ''' One time initialisation for the steady state detector.
+        '''
+        One time initialisation for the steady state detector.
         Collects all capacitors and inductors, and creates a
-        nodes-list for all capacitor nodes.'''
+        nodes-list for all capacitor nodes.
+        '''
         nonlocal _capacitors, _inductors, _rows, capacitor_nodes
 
         # Collect all capacitors and inductors
         _capacitors = circuit.all_of_type(Capacitor) # pyright: ignore
         _inductors = circuit.all_of_type(Inductor) # pyright: ignore
 
+        # Create signal info for debugging purposes.
+        # This is a one-time action.
+        ctx.signal_info = defaultdict()
+        for i, comp in enumerate(_capacitors+_inductors): # This creates a dependency with steady_state()
+                                                          # in the way of ordering the signals.
+            ctx.signal_info[i] = comp
+
         # Collect the capcitor nodes. From these the voltages over
         # the capacitors can be calculated later. There is no
         # history recorded for the capcitor voltages, only for
         # the node voltages.
         capacitor_nodes = []
-        for cap in _capacitors:
-            i, j = ctx.nodes_query_fn(cap)
+        for comp in _capacitors:
+            i, j = ctx.nodes_query_fn(comp)
             capacitor_nodes.append((i,j))
 
         _rows = len(_inductors) + len(_capacitors)

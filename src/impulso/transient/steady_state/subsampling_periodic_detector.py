@@ -75,7 +75,7 @@ class SubsamplingDetector(SteadyStateDetector):
 
 
     def steady_state(self, x: Signals, ctx: Context) -> PeriodicSteadyStateAnalysisStatus:
-        result = ctx.result
+        result: PeriodicSteadyStateAnalysisStatus = ctx.result # type: ignore
         # Get the data to test for steady state
 #        tail = x[:,-self._window:]
         tail = x
@@ -109,15 +109,32 @@ class SubsamplingDetector(SteadyStateDetector):
         # Check if the shifted previous period and the
         # last period (only in valid range) overlap
 
-        diff_abs = np.abs(last - prev)
-        rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
-        relative_error = np.abs(diff_abs) / np.maximum(rms_last, 1e-12) # protect against divbyzero
+        # Per signal calculations:
+        diff_abs = np.abs(last - prev) # 2D, window values per signal
+        rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True)) # 1D, 1 value per signal
+        relative_error = diff_abs / np.maximum(rms_last, 1e-12) # protect against divbyzero
+                                                                # 2D, one value per signal
+        result.relative_error = np.max(relative_error) # 0D
 
-        result.relative_error = np.max(relative_error)
-        result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
+        # Calculate the margin between the absolute difference between the periods
+        # and the maximum error per signal. This is later used for reporting on
+        # the worst performing signal.
+        margin = np.min(self._abs_tol + self._rel_tol * rms_last - diff_abs, axis=1, keepdims=True)
+
+        # Find the worst performing signal
+        idx_worst = np.argmin(margin) # index of the smallest nmargin
+
+        result.steady = np.all(margin > 0) # type: ignore
         result.period = period * ctx.dt
         result.periods_checked = 2
         result.correlation = correlation
+
+        # for debugging:
+        result.rms_last = rms_last
+        result.abs_diff = np.max(diff_abs,axis=1,keepdims=True)
+        result.rel_err = result.abs_diff / rms_last
+        result.critical = ctx.signal_info[idx_worst]
+
         return result
 
 

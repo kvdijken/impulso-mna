@@ -12,7 +12,7 @@ _r2 = 1
 _f = 31
 _c = 1e-3
 _vc = 10
-abs_tol = 0.25
+abs_tol = 0.025
 rel_tol = 0.25
 dt = 1e-5
 sigma = .5
@@ -22,7 +22,7 @@ V = SinusoidalVoltageSource(amplitude=_v, frequency=_f, id='V')
 GAUSS = WhiteNoise(sigma=sigma, id="GAUSS1")
 R1 = Resistor(resistance=_r1, id='R1')
 R2 = Resistor(resistance=_r2, id='R2')
-C = Capacitor(capacitance=_c, initial_voltage=_vc, id='C')
+C = Capacitor(capacitance=_c, initial_voltage=_vc, id='C1')
 
 circuit = Circuit()
 circuit.add(V, [0,3])
@@ -37,9 +37,9 @@ t, v, i, transient_result = API_new_solve_transient_until_steady_state(circuit,
                                                                 dt=dt,
                                                                 show_output=True,
                                                                 window_time = 2.5/_f,  # 2.5 periods of the input signal
-                                                                detector_id=PERIODIC_STEADY_STATE,
+                                                                detector_id=SUBSAMPLING_STEADY_STATE,
                                                                 until=None,
-                                                                abs_tol = abs_tol,
+                                                                abs_tol=abs_tol,
                                                                 rel_tol=rel_tol)
 
 print(str(transient_result))
