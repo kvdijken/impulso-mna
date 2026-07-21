@@ -6,7 +6,8 @@ from scipy.signal import correlate, correlation_lags, find_peaks
 from scipy.interpolate import PchipInterpolator
 
 from ...components.component import Context
-from .steady_state_detector import SteadyStateDetector, SteadyStateAnalysisStatus, Signal, registry
+from .steady_state_detector import SteadyStateDetector, Signals, registry
+from .periodic_detector import PeriodicSteadyStateAnalysisStatus
 
 
 SUBSAMPLING_STEADY_STATE = "subsampling_detector"
@@ -23,7 +24,7 @@ class SubsamplingDetector(SteadyStateDetector):
         self._mask = _lags > 0
         self._lags_pos = _lags[self._mask]
 
-    def _determine_period(self, x: Signal) -> Tuple[float, float]:
+    def _determine_period(self, x: Signals) -> Tuple[float, float]:
         '''
                                                     ^^^ lag in samples
                                                            ^^^ auto correlation
@@ -72,7 +73,7 @@ class SubsamplingDetector(SteadyStateDetector):
         return lag, correlation # type: ignore
 
 
-    def steady_state(self, x: Signal, ctx: Context) -> SteadyStateAnalysisStatus:
+    def steady_state(self, x: Signals, ctx: Context) -> PeriodicSteadyStateAnalysisStatus:
         result = ctx.result
         # Get the data to test for steady state
         tail = x[:,-self._window:]
@@ -112,7 +113,7 @@ class SubsamplingDetector(SteadyStateDetector):
 
         result.relative_error = np.max(relative_error)
         result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
-        result.estimated_period = period * ctx.dt
+        result.period = period * ctx.dt
         result.periods_checked = 2
         result.correlation = correlation
         return result

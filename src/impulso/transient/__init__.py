@@ -8,11 +8,11 @@ from .steady_state.steady_state_detector import (
     registry,
     SteadyStateAnalysisStatus,
 )
-from .steady_state.dc_detector import CONSTANT_STEADY_STATE
+from .steady_state.dc_detector import DC_STEADY_STATE
 from .until import API_solve_transient_until, API_new_solve_transient_until
-from .steady_state.subsampling_detector import SUBSAMPLING_STEADY_STATE
-from .steady_state.mean_detector import MEAN_STEADY_STATE
-from .steady_state.oscillating_detector import OSCILLATING_STEADY_STATE
+from .steady_state.subsampling_periodic_detector import SUBSAMPLING_STEADY_STATE
+from .steady_state.mean_detector import MEAN_STEADY_STATE, MeanSteadyStateAnalysisStatus
+from .steady_state.periodic_detector import OSCILLATING_STEADY_STATE, PeriodicSteadyStateAnalysisStatus
 from .steady_state.auto_detector import AUTO_STEADY_STATE
 
 

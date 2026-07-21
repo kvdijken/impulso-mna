@@ -1,13 +1,34 @@
 from typing import Tuple
+from dataclasses import dataclass
 
 import numpy as np
 from scipy.signal import correlate, correlation_lags, find_peaks
 
+from quantiphy import Quantity
+
 from ...components.component import Context
-from .steady_state_detector import SteadyStateDetector, SteadyStateAnalysisStatus, Signal, registry
+from .steady_state_detector import SteadyStateDetector, SteadyStateAnalysisStatus, Signals, registry
 
 
 OSCILLATING_STEADY_STATE = "oscillating_detector"
+
+@dataclass
+class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
+    frequency: str | float = "N\\A"
+    correlation: float | str = "N\\A"
+    period: float | str = "N\\A" # in seconds, not samples
+    periods_checked: int | str = "N\\A" # number of periods checked
+
+    def __str__(self):
+        s = super().__str__()
+        if self.period != "N\\A":
+            s += f"  Estimated period: {Quantity(self.period,'s').render()}\n"
+            frequency = 1 / self.period # type: ignore
+            s += f"  Estimated frequency: {Quantity(frequency,'Hz').render()}\n"
+            s += f"  Correlation at estimated period: {self.correlation:.6f}\n"
+            s += f"  Periods checked: {self.periods_checked}\n"
+        return s
+
 
 class OscillatingSteadyStateDetector(SteadyStateDetector):
 
@@ -19,7 +40,7 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
         self._mask = _lags > 0
         self._lags_pos = _lags[self._mask]
 
-    def _determine_period(self, x: Signal) -> Tuple[int, float]:
+    def _determine_period(self, x: Signals) -> Tuple[int, float]:
         '''
         Determine the period of the signal using autocorrelation.
         Returns the period in samples and the correlation at that period.
@@ -59,7 +80,7 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
         return lag, correlation # type: ignore
 
 
-    def steady_state(self, x: Signal, ctx: Context) -> SteadyStateAnalysisStatus:
+    def steady_state(self, x: Signals, ctx: Context) -> SteadyStateAnalysisStatus:
         result = ctx.result
         # Get the data to test for steady state
         tail = x[:,-self._window:]
@@ -78,7 +99,7 @@ class OscillatingSteadyStateDetector(SteadyStateDetector):
 
             result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
             result.relative_error = np.max(diff_abs)
-            result.estimated_period = period * ctx.dt
+            result.period = period * ctx.dt
             result.periods_checked = 2
             result.correlation = correlation
         return result

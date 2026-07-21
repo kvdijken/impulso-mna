@@ -25,7 +25,10 @@ from ..until import API_solve_transient_until, API_new_solve_transient_until
 
 
 
-type Signal = NDArray[np.float64] # Only 2D allowed
+type Signals = NDArray[np.float64] # This is th estructure which contains the history
+                                   # of the signals to be checked for steady state
+                                   # detection. Only 2D allowed, first dimension is
+                                   # the signal, second dimension is time.
 
 
 
@@ -61,11 +64,6 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
     relative_error: float | str = "N\\A"
     absolute_error: float | str = "N\\A"
 
-    # For periodic signals only
-    correlation: float | str = "N\\A"
-    estimated_period: float | str = "N\\A" # in seconds, not samples
-    periods_checked: int | str = "N\\A" # number of periods checked
-
     def should_stop(self) -> bool:
         return self.steady or self.too_late
 
@@ -79,12 +77,6 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
         s += f"  Window size: {self.window} samples\n"
         s += f"  Relative error: {self.relative_error}\n"
         s += f"  Absolute error: {self.absolute_error}\n"
-        if self.estimated_period != "N\\A":
-            s += f"  Estimated period: {Quantity(self.estimated_period,'s').render()}\n"
-            f = 1/self.estimated_period # type: ignore
-            s += f"  Estimated frequency: {Quantity(f,'Hz').render()}\n"
-            s += f"  Correlation at estimated period: {self.correlation:.6f}\n"
-            s += f"  Periods checked: {self.periods_checked}\n"
         return s
 
 
@@ -158,7 +150,7 @@ class SteadyStateDetector(ABC):
 
     @abstractmethod
     def steady_state(self,
-                     x: Signal,
+                     x: Signals,
                      ctx: Context) -> SteadyStateAnalysisStatus:
         # first dimension is component
         # second dimension is time
@@ -168,26 +160,27 @@ class SteadyStateDetector(ABC):
 
 
 
-def API_new_solve_transient_until_steady_state(circuit: Circuit,
-                                       dt: float,
-                                       *,
-                                       save_state: bool = False,
-                                       show_output: bool = False,
-                                       stats: Optional[Statistics] = None,
-                                       detector_id: str,
-                                       window: Optional[int] = None, # number of timesteps to consider for steady state detection
-                                       window_time: Optional[float] = None, # time (in seconds)to consider for steady state detection (use either window or window_time, not both)
-                                       after: float = 0, # time (in seconds) to wait before starting steady state detection
-                                       until: Optional[float] = None, # time (in seconds) to stop the simulation after (even if steady state is not reached)
-                                       abs_tol: float = 1e-2,
-                                       rel_tol: float = 1e-2
-                                       ) -> Tuple[NDArray,          # time
-                                                  Dict[Node,            # node
-                                                          List[float]],   # voltage over time
-                                                  Dict[str|Component, # component
-                                                          List[Current]],    # current over time
-                                                  TransientAnalysisStatus
-                                                  ]:
+def API_new_solve_transient_until_steady_state(
+        circuit: Circuit,
+        dt: float,
+        *,
+        save_state: bool = False,
+        show_output: bool = False,
+        stats: Optional[Statistics] = None,
+        detector_id: str,
+        window: Optional[int] = None, # number of timesteps to consider for steady state detection
+        window_time: Optional[float] = None, # time (in seconds)to consider for steady state detection (use either window or window_time, not both)
+        after: float = 0, # time (in seconds) to wait before starting steady state detection
+        until: Optional[float] = None, # time (in seconds) to stop the simulation after (even if steady state is not reached)
+        abs_tol: float = 1e-2,
+        rel_tol: float = 1e-2
+            ) -> Tuple[NDArray,          # time
+                        Dict[Node,            # node
+                                List[float]],   # voltage over time
+                        Dict[str|Component, # component
+                                List[Current]],    # current over time
+                        TransientAnalysisStatus
+                        ]:
 
     _detector: SteadyStateDetector
     _first_time: bool = True # flag for first time initialisation
@@ -221,7 +214,13 @@ def API_new_solve_transient_until_steady_state(circuit: Circuit,
 
 
     def steady_state(ctx: Context) -> SteadyStateAnalysisStatus:
-        '''This is the function that checks if steady state has been reached.'''
+        '''
+        This is the function that checks if steady state has been reached.
+        It creates the required history voltages and currents and then
+        delegates the detection for steady state to the steady state
+        detector. These can detect for different types of steady state
+        and in different ways.
+        '''
         nonlocal _first_time
 
         met, ctx.result = _detector.prerequisites_met(ctx, steps=ctx.steps)
@@ -237,32 +236,34 @@ def API_new_solve_transient_until_steady_state(circuit: Circuit,
         ctx.result.signals = _rows
 
         # TODO: filling the history array can be optimised.
-        # Using the mean steady state detector, constructing
-        # the history array takes about 10% of the total
-        # running time. Now it is created and filled
-        # from the first timestep to the current timestep.
-        # It can be created during initialisation, and
-        # then added to every time. If it is not large enough,
-        # just use numpy.pad() to extend it and make it
-        # as large as ctx.idx_
+        # If there is no gain by using the vectorized version
+        # of the detector (no loops in the detector), we might
+        # as well just pass a list of voltage and current signals
+        # signals to the detector, which loops over the signals.
+        # In that case no copying of data needs to be performed.
+        # The amount of code will be more or less the same,
+        # For capacitors we need to calculate the entire history
+        # anyway, because of the difference between the two
+        # terminal voltages which we do not store anywhere else.
 
         # Create history array
-        history = np.zeros((_rows,window)) # holder for inductor current AND capcitor voltage history
+        history = np.empty((_rows, window)) # holder for inductor current AND capcitor voltage history
 
-        start = max(0,ctx.steps-window) # start index from which to construct the history
+        start = max(0, ctx.steps-window) # start index from which to construct the history
                                         # for the steady state detectors.
+        part = slice(start, ctx.steps) # which part of the history to consider
 
         # Collect the capacitor voltage histories
         for i, nodes in enumerate(capacitor_nodes):
             # Get the voltage history for both terminals
-            v0 = ctx.vc_[ctx.idx_[nodes[0]], start:ctx.steps]
-            v1 = ctx.vc_[ctx.idx_[nodes[1]], start:ctx.steps]
+            v0 = ctx.vc_[ctx.idx_[nodes[0]], part]
+            v1 = ctx.vc_[ctx.idx_[nodes[1]], part]
             history[i] = v1 - v0 # pyright: ignore[reportOperatorIssue]
 
         # Collect the inductor current histories
         j = len(_capacitors)
         for i, ind in enumerate(_inductors):
-            history[i+j] = ctx.vc_[ctx.idx_[ind], start:ctx.steps]
+            history[i+j] = ctx.vc_[ctx.idx_[ind], part]
 
         return _detector.steady_state(x=history, ctx=ctx)
 

@@ -347,7 +347,8 @@ class Solver_ACDC():
         for comp in self._current_components:
             i = comp.current(self.ctx)
             if return_real:
-                i = i.real
+                # TODO Fix voor components which define mutiple currents
+                i = np.real(i)
             currents[comp.id] = i # by id
             currents[comp] = i # by Component
         return currents
