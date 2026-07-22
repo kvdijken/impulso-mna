@@ -27,7 +27,6 @@ class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
     idx_critical: int = None
     margin: float = 0
 
-
     def __str__(self):
         s = super().__str__()
         if self.period != "N\\A":
@@ -36,14 +35,15 @@ class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
             s += f"  Estimated frequency: {Quantity(frequency,'Hz').render()}\n"
             s += f"  Correlation at estimated period: {self.correlation:.6f}\n"
             s += f"  Periods checked: {self.periods_checked}\n"
-            s += f"  Max. absolute difference: {self.abs_diff}\n"
-            s += f"  RMS: {self.rms_last}\n"
-            s += f"  Relative error per signal: {self.rel_err}\n"
+#            s += f"  Max. absolute difference: {self.abs_diff}\n"
+#            s += f"  RMS: {self.rms_last}\n"
+#            s += f"  Relative error per signal: {self.rel_err}\n"
             s += f"  Critical component (smallest tolerance margin): {self.critical.id}\n"
-            s += f"    Absolute difference: {self.abs_diff[self.idx_critical]}\n"
-            s += f"    RMS: {self.rms_last[self.idx_critical]}\n"
+            u = self._units(self.critical)
+            s += f"    Absolute error: {Quantity(self.abs_diff[self.idx_critical],units=u).render()}\n"
+            s += f"    RMS: {Quantity(self.rms_last[self.idx_critical],units=u).render()}\n"
             s += f"    Relative error: {self.abs_diff[self.idx_critical] / self.rms_last[self.idx_critical]}\n"
-            s += f"    Remaining margin: {self.margin}\n"
+            s += f"    Remaining margin: {Quantity(self.margin,units=u).render()}\n"
         return s
 
 

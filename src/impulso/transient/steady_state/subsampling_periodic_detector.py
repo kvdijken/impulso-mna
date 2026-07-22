@@ -10,7 +10,7 @@ from .steady_state_detector import SteadyStateDetector, Signals, registry, Stead
 from .periodic_detector import PeriodicSteadyStateAnalysisStatus
 
 
-SUBSAMPLING_STEADY_STATE = "subsampling_detector"
+SUBSAMPLING_STEADY_STATE = "subsampling_periodic_detector"
 
 
 class SubsamplingDetector(SteadyStateDetector):
@@ -113,10 +113,8 @@ class SubsamplingDetector(SteadyStateDetector):
         diff_abs = np.abs(last - prev) # 2D, window values per signal
         max_diff = np.max(diff_abs, axis=1, keepdims=False) # 1D, per signal
         rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=False)) # 1D, per signal
-#        rms_last = rms_last.reshape(rms_last.shape[0])
         rms_last = np.maximum(rms_last, 1e-12) # protect against divbyzero, 1D, per signal
         relative_error = max_diff / rms_last # 2D, one value per signal
-        result.max_relative_error = np.max(relative_error) # 0D, max relative error over all signals
 
         # Calculate the margin between the absolute difference between the periods
         # and the maximum error per signal. This is later used for reporting on
@@ -129,7 +127,15 @@ class SubsamplingDetector(SteadyStateDetector):
 
         # Find the signal with the largest relative error
         idx = np.argmax(relative_error)
-        max_relative_error_component = ctx.signal_info[idx]
+        result.max_relative_error_component = ctx.signal_info[idx]
+        result.max_relative_error = relative_error[idx] # 0D, max relative error over all signals
+        result.rms_max_rel_err_component = rms_last[idx]
+
+        # Find the signal with the largest absolut error
+        idx = np.argmax(max_diff)
+        result.max_absolute_error_component = ctx.signal_info[idx]
+        result.max_absolute_error = max_diff[idx]
+        result.rms_max_abs_err_component = rms_last[idx]
 
         result.steady = np.all(margin > 0) # type: ignore
         result.period = period * ctx.dt

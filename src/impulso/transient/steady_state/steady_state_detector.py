@@ -52,6 +52,9 @@ class SteadyStateDetectorRegistry():
 
 @dataclass
 class SteadyStateAnalysisStatus(TransientAnalysisStatus):
+    detector: str
+    rel_tol: float
+    abs_tol: float
     window: int # samples
     simulation_time: float # seconds
     signals: int # number of signals (components) in the steady-state detection
@@ -62,21 +65,57 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
 
     # Only relevant in case of steady state
     max_relative_error: float | str = "N\\A"
-    absolute_error: float | str = "N\\A"
+    max_relative_error_component: Optional[Component] = None
+    rms_max_rel_err_component: Optional[float] = None
+
+    max_absolute_error: float | str = "N\\A"
+    max_absolute_error_component: Optional[Component] = None
+    rms_max_abs_err_component: Optional[float] = None
+
+
 
     def should_stop(self) -> bool:
         return self.steady or self.too_late
 
+    def _units(self, component: Component) -> str:
+        if isinstance(component, Capacitor):
+            return "V"
+        elif isinstance(component, Inductor):
+            return "A"
+        return ""
+
     def __str__(self) -> str:
+
+        def voltage_current(component: Component) -> str:
+            s = component.id
+            if isinstance(component, Capacitor):
+                s += ".voltage"
+            elif isinstance(component, Inductor):
+                s += ".current"
+            return s
+
         s = f"Steady state detection result:\n"
+        s += f"  Detector: {self.detector}\n"
+        s += f"  Relative tolerance {self.rel_tol}\n"
+        s += f"  Absolute tolerance {self.abs_tol}\n"
         s += f"  Too soon: {self.too_soon}\n"
         s += f"  Too late: {self.too_late}\n"
         s += f"  Steady state reached: {self.steady}\n"
         s += f"  Simulation time: {Quantity(self.simulation_time,'s').render()}\n"
         s += f"  Signals checked: {self.signals}\n"
         s += f"  Window size: {self.window} samples\n"
-        s += f"  Maximum relative error (all signals): {self.max_relative_error}\n"
-        s += f"  Absolute error: {self.absolute_error}\n"
+        s += f"  Signal with highest relative error: {voltage_current(self.max_relative_error_component)}\n"
+        u = self._units(self.max_relative_error_component)
+        s += f"    Relative error: {self.max_relative_error}\n"
+        x = self.rms_max_rel_err_component * self.max_relative_error
+        s += f"    Absolute error: {Quantity(x,units=u).render()}\n"
+        s += f"    RMS: {Quantity(self.rms_max_rel_err_component,units=u).render()}\n"
+        s += f"  Signal with highest absolute error: {voltage_current(self.max_absolute_error_component)}\n"
+        u = self._units(self.max_absolute_error_component)
+        s += f"    Absolute error: {Quantity(self.max_absolute_error,units=u).render()}\n"
+        x = self.max_absolute_error / self.rms_max_abs_err_component
+        s += f"    Relative error: {x}\n"
+        s += f"    RMS: {Quantity(self.rms_max_abs_err_component,units=u).render()}\n"
         return s
 
 
@@ -137,16 +176,25 @@ class SteadyStateDetector(ABC):
 
         # Check if the prerequisites for steady state detection are met
         if self.too_soon(ctx) or self.insufficient_data(ctx,steps):
-            return False, self.status_class(window=self._window,
+            return False, self.status_class(detector=self.__id__,
+                                            rel_tol=self._rel_tol,
+                                            abs_tol=self._abs_tol,
+                                            window=self._window,
                                                     simulation_time=ctx.t,
                                                     signals=signals,
                                                     too_soon=True)
         if self.too_late(ctx):
-            return False, self.status_class(window=self._window,
+            return False, self.status_class(detector=self.__id__,
+                                            rel_tol=self._rel_tol,
+                                            abs_tol=self._abs_tol,
+                                            window=self._window,
                                                     simulation_time=ctx.t,
                                                     signals=signals,
                                                     too_late=True)
-        return True, self.status_class(window=self._window,
+        return True, self.status_class(detector=self.__id__,
+                                            rel_tol=self._rel_tol,
+                                            abs_tol=self._abs_tol,
+                                            window=self._window,
                                                simulation_time=ctx.t,
                                                signals=signals)
 
@@ -154,8 +202,21 @@ class SteadyStateDetector(ABC):
     def steady_state(self,
                      x: Signals,
                      ctx: Context) -> SteadyStateAnalysisStatus:
-        # first dimension is component
-        # second dimension is time
+        '''
+        Checks if steady state has been reached, following
+        its own strategy.
+
+        Returns a SteadyStateAnalysisStatus (according to
+        its status_class attribute) object which contains
+        the results of it sanalysis.
+
+        The signals in x should already have been trimmed
+        to size according to self._window. Indexing is as
+        follows:
+
+        - first dimension is signal
+        - second dimension is time
+        '''
         ...
 
 

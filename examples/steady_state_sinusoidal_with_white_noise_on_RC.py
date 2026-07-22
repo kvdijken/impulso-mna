@@ -42,7 +42,7 @@ t, v, i, transient_result = API_new_solve_transient_until_steady_state(circuit,
                                                                 abs_tol=abs_tol,
                                                                 rel_tol=rel_tol)
 
-print(str(transient_result))
+print("\n"+str(transient_result))
 
 plt.plot(t,v[1],'r',label='in')
 plt.plot(t,v[2],'k',label='out')
