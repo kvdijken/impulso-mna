@@ -122,7 +122,7 @@ class SubsamplingDetector(SteadyStateDetector):
         margin = np.min(self._abs_tol + self._rel_tol * rms_last - diff_abs, axis=1, keepdims=True)
 
         # Find the worst performing signal
-        idx_worst = np.argmin(margin) # index of the smallest nmargin
+        critical = np.argmin(margin) # index of the smallest nmargin
 
         result.steady = np.all(margin > 0) # type: ignore
         result.period = period * ctx.dt
@@ -130,10 +130,11 @@ class SubsamplingDetector(SteadyStateDetector):
         result.correlation = correlation
 
         # for debugging:
-        result.rms_last = rms_last
-        result.abs_diff = np.max(diff_abs,axis=1,keepdims=True)
-        result.rel_err = result.abs_diff / rms_last
-        result.critical = ctx.signal_info[idx_worst]
+        result.rms_last = rms_last.flatten()
+        result.abs_diff = np.max(diff_abs,axis=1,keepdims=True).flatten()
+        result.rel_err = (result.abs_diff / rms_last).flatten()
+        result.idx_critical = critical
+        result.critical = ctx.signal_info[critical]
 
         return result
 

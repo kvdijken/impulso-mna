@@ -24,6 +24,7 @@ class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
     abs_diff: float | str = "N\\A"
     rel_err: float | str = "N\\A"
     critical: Component = None
+    idx_critical: int = None
 
 
     def __str__(self):
@@ -38,6 +39,9 @@ class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
             s += f"  RMS: {self.rms_last}\n"
             s += f"  Relative error per signal: {self.rel_err}\n"
             s += f"  Critical component: {self.critical.id}\n"
+            s += f"    Absolute difference: {self.abs_diff[self.idx_critical]}\n"
+            s += f"    RMS: {self.rms_last[self.idx_critical]}\n"
+            s += f"    Relative error: {self.abs_diff[self.idx_critical] / self.rms_last[self.idx_critical]}\n"
         return s
 
 
