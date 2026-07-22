@@ -25,6 +25,7 @@ class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
     rel_err: float | str = "N\\A"
     critical: Component = None
     idx_critical: int = None
+    margin: float = 0
 
 
     def __str__(self):
@@ -38,10 +39,11 @@ class PeriodicSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
             s += f"  Max. absolute difference: {self.abs_diff}\n"
             s += f"  RMS: {self.rms_last}\n"
             s += f"  Relative error per signal: {self.rel_err}\n"
-            s += f"  Critical component: {self.critical.id}\n"
+            s += f"  Critical component (smallest tolerance margin): {self.critical.id}\n"
             s += f"    Absolute difference: {self.abs_diff[self.idx_critical]}\n"
             s += f"    RMS: {self.rms_last[self.idx_critical]}\n"
             s += f"    Relative error: {self.abs_diff[self.idx_critical] / self.rms_last[self.idx_critical]}\n"
+            s += f"    Remaining margin: {self.margin}\n"
         return s
 
 
@@ -116,7 +118,7 @@ class PeriodicSteadyStateDetector(SteadyStateDetector):
             rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
 
             result.steady = np.all(diff_abs < self._abs_tol + self._rel_tol * rms_last) # type: ignore
-            result.relative_error = np.max(diff_abs)
+            result.max_relative_error = np.max(diff_abs)
             result.period = period * ctx.dt
             result.periods_checked = 2
             result.correlation = correlation

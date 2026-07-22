@@ -111,18 +111,25 @@ class SubsamplingDetector(SteadyStateDetector):
 
         # Per signal calculations:
         diff_abs = np.abs(last - prev) # 2D, window values per signal
-        rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True)) # 1D, 1 value per signal
-        relative_error = diff_abs / np.maximum(rms_last, 1e-12) # protect against divbyzero
-                                                                # 2D, one value per signal
-        result.relative_error = np.max(relative_error) # 0D
+        max_diff = np.max(diff_abs, axis=1, keepdims=False) # 1D, per signal
+        rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=False)) # 1D, per signal
+#        rms_last = rms_last.reshape(rms_last.shape[0])
+        rms_last = np.maximum(rms_last, 1e-12) # protect against divbyzero, 1D, per signal
+        relative_error = max_diff / rms_last # 2D, one value per signal
+        result.max_relative_error = np.max(relative_error) # 0D, max relative error over all signals
 
         # Calculate the margin between the absolute difference between the periods
         # and the maximum error per signal. This is later used for reporting on
         # the worst performing signal.
-        margin = np.min(self._abs_tol + self._rel_tol * rms_last - diff_abs, axis=1, keepdims=True)
+        max_error = self._abs_tol + self._rel_tol * rms_last # per signal
+        margin = max_error - max_diff # per signal
 
-        # Find the worst performing signal
+        # Find the critical signal, the signal with the smallest margin
         critical = np.argmin(margin) # index of the smallest nmargin
+
+        # Find the signal with the largest relative error
+        idx = np.argmax(relative_error)
+        max_relative_error_component = ctx.signal_info[idx]
 
         result.steady = np.all(margin > 0) # type: ignore
         result.period = period * ctx.dt
@@ -132,9 +139,10 @@ class SubsamplingDetector(SteadyStateDetector):
         # for debugging:
         result.rms_last = rms_last.flatten()
         result.abs_diff = np.max(diff_abs,axis=1,keepdims=True).flatten()
-        result.rel_err = (result.abs_diff / rms_last).flatten()
+        result.rel_err = (result.abs_diff / result.rms_last).flatten()
         result.idx_critical = critical
         result.critical = ctx.signal_info[critical]
+        result.margin = margin[critical]
 
         return result
 

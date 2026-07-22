@@ -61,7 +61,7 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
     too_late: bool = False
 
     # Only relevant in case of steady state
-    relative_error: float | str = "N\\A"
+    max_relative_error: float | str = "N\\A"
     absolute_error: float | str = "N\\A"
 
     def should_stop(self) -> bool:
@@ -75,7 +75,7 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
         s += f"  Simulation time: {Quantity(self.simulation_time,'s').render()}\n"
         s += f"  Signals checked: {self.signals}\n"
         s += f"  Window size: {self.window} samples\n"
-        s += f"  Relative error: {self.relative_error}\n"
+        s += f"  Maximum relative error (all signals): {self.max_relative_error}\n"
         s += f"  Absolute error: {self.absolute_error}\n"
         return s
 
