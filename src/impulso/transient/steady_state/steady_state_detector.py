@@ -72,6 +72,13 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
     max_absolute_error_component: Optional[Component] = None
     rms_max_abs_err_component: Optional[float] = None
 
+    critical: Optional[Component] = None
+    idx_critical: Optional[int] = None
+    margin: float = 0
+
+    abs_diff: float | str = "N\\A"
+    rel_err: float | str = "N\\A"
+    rms_last: Optional[NDArray] = None
 
 
     def should_stop(self) -> bool:
@@ -118,6 +125,13 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
             x = self.max_absolute_error / self.rms_max_abs_err_component
             s += f"    Relative error: {x}\n"
             s += f"    RMS: {Quantity(self.rms_max_abs_err_component,units=u).render()}\n"
+        if self.critical:
+            s += f"  Critical component (smallest tolerance margin): {self.critical.id}\n"
+            u = self._units(self.critical)
+            s += f"    Absolute error: {Quantity(self.abs_diff[self.idx_critical],units=u).render()}\n"
+            s += f"    RMS: {Quantity(self.rms_last[self.idx_critical],units=u).render()}\n"
+            s += f"    Relative error: {self.abs_diff[self.idx_critical] / self.rms_last[self.idx_critical]}\n"
+            s += f"    Remaining margin: {Quantity(self.margin,units=u).render()}\n"
         return s
 
 

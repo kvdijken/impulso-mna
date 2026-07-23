@@ -131,7 +131,7 @@ class SubsamplingDetector(SteadyStateDetector):
         result.max_relative_error = relative_error[idx] # 0D, max relative error over all signals
         result.rms_max_rel_err_component = rms_last[idx]
 
-        # Find the signal with the largest absolut error
+        # Find the signal with the largest absolute error
         idx = np.argmax(max_diff)
         result.max_absolute_error_component = ctx.signal_info[idx]
         result.max_absolute_error = max_diff[idx]
@@ -142,10 +142,9 @@ class SubsamplingDetector(SteadyStateDetector):
         result.periods_checked = 2
         result.correlation = correlation
 
-        # for debugging:
         result.rms_last = rms_last.flatten()
         result.abs_diff = np.max(diff_abs,axis=1,keepdims=True).flatten()
-        result.rel_err = (result.abs_diff / result.rms_last).flatten()
+#        result.rel_err = (result.abs_diff / result.rms_last).flatten()
         result.idx_critical = critical
         result.critical = ctx.signal_info[critical]
         result.margin = margin[critical]
