@@ -21,10 +21,8 @@ class DCSteadyStateDetector(SteadyStateDetector):
     status_class: Type[SteadyStateAnalysisStatus] = DCSteadyStateAnalysisStatus
 
     def steady_state(self, x: Signals, ctx: Context) -> SteadyStateAnalysisStatus:
-#        tail = x[:,-self._window:]
-        tail = x
-        std = np.std(tail,axis=1)
-        ctx.result.steady = np.all(std < self._rel_tol) # pyright: ignore
+        std = np.std(x,axis=1)
+        ctx.result.steady = np.all(std < self._abs_tol) # pyright: ignore
         ctx.result.relative_error = np.max(std)
         return ctx.result
 

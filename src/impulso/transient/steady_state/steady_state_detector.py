@@ -104,18 +104,20 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
         s += f"  Simulation time: {Quantity(self.simulation_time,'s').render()}\n"
         s += f"  Signals checked: {self.signals}\n"
         s += f"  Window size: {self.window} samples\n"
-        s += f"  Signal with highest relative error: {voltage_current(self.max_relative_error_component)}\n"
-        u = self._units(self.max_relative_error_component)
-        s += f"    Relative error: {self.max_relative_error}\n"
-        x = self.rms_max_rel_err_component * self.max_relative_error
-        s += f"    Absolute error: {Quantity(x,units=u).render()}\n"
-        s += f"    RMS: {Quantity(self.rms_max_rel_err_component,units=u).render()}\n"
-        s += f"  Signal with highest absolute error: {voltage_current(self.max_absolute_error_component)}\n"
-        u = self._units(self.max_absolute_error_component)
-        s += f"    Absolute error: {Quantity(self.max_absolute_error,units=u).render()}\n"
-        x = self.max_absolute_error / self.rms_max_abs_err_component
-        s += f"    Relative error: {x}\n"
-        s += f"    RMS: {Quantity(self.rms_max_abs_err_component,units=u).render()}\n"
+        if self.max_relative_error_component:
+            s += f"  Signal with highest relative error: {voltage_current(self.max_relative_error_component)}\n"
+            u = self._units(self.max_relative_error_component)
+            s += f"    Relative error: {self.max_relative_error}\n"
+            x = self.rms_max_rel_err_component * self.max_relative_error
+            s += f"    Absolute error: {Quantity(x,units=u).render()}\n"
+            s += f"    RMS: {Quantity(self.rms_max_rel_err_component,units=u).render()}\n"
+        if self.max_absolute_error_component:
+            s += f"  Signal with highest absolute error: {voltage_current(self.max_absolute_error_component)}\n"
+            u = self._units(self.max_absolute_error_component)
+            s += f"    Absolute error: {Quantity(self.max_absolute_error,units=u).render()}\n"
+            x = self.max_absolute_error / self.rms_max_abs_err_component
+            s += f"    Relative error: {x}\n"
+            s += f"    RMS: {Quantity(self.rms_max_abs_err_component,units=u).render()}\n"
         return s
 
 

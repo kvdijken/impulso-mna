@@ -55,10 +55,14 @@ abs_tol = 5e-3
 rel_tol = 1e-2
 
 # Simulate
-if False:
-    t, v, i, result = API_solve_transient_fixed_time(circuit=circuit,
-                                                    t_stop=1e-2,
+if True:
+    t, v, i, result = API_new_solve_transient_until_steady_state(
+                                                    circuit=circuit,
                                                     dt=1e-6,
+                                                    window_time=1e-3,
+                                                    detector_id=MEAN_STEADY_STATE,
+                                                    abs_tol=abs_tol,
+                                                    rel_tol=rel_tol,
                                                     show_output=True)
 else:
     t, v, i, result = API_new_solve_transient_until_steady_state(

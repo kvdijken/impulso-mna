@@ -29,12 +29,12 @@ class MeanSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
 class MeanSteadyStateDetector(SteadyStateDetector):
     '''
     Implements a steady state detector which checks
-    if the mean values for the two halves of the
-    detection window have changed within tolerances.
-    This may allow for a periodic signal to be
-    classified as steady state.
+    if the mean values of all signals for the two
+    halves of the detection window have changed
+    within tolerances. This may allow for a periodic
+    signal to be classified as steady state.
 
-    This different from the DCSteadyStateDetector
+    This differs from the DCSteadyStateDetector
     which checks if the standard deviation of the
     signals within the detection period is within
     tolerance. This may a periodic signal never
@@ -47,10 +47,15 @@ class MeanSteadyStateDetector(SteadyStateDetector):
 
     def steady_state(self, x: Signals, ctx: Context) -> MeanSteadyStateAnalysisStatus:
         half = self._window // 2
-        mean_last = np.mean(x[:,-half:])
-        mean_prev = np.mean(x[:,-2*half:-half])
+        mean_last = np.mean(x[:,-half:], axis=1)
+        mean_prev = np.mean(x[:,-2*half:-half], axis=1)
         mean_diff = np.abs(mean_last - mean_prev)
-        ctx.result.steady = mean_diff < self._abs_tol # type: ignore
+        rms = np.sqrt(np.mean(x**2, axis=1, keepdims=False)) # 1D, rms per signal
+        rms = np.maximum(rms, 1e-12) # protect against divbyzero
+
+        # TODO finish
+        
+        ctx.result.steady = np.all(mean_diff < self._abs_tol) # type: ignore
         ctx.result.relative_error = mean_diff / mean_last # type: ignore
         ctx.result.mean = mean_last # type: ignore
         return ctx.result # type: ignore
