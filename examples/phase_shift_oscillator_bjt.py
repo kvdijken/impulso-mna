@@ -55,7 +55,7 @@ abs_tol = 5e-3
 rel_tol = 1e-3
 
 # Simulate
-if True:
+if False:
     t, v, i, result = API_new_solve_transient_until_steady_state(
                                                     circuit=circuit,
                                                     dt=1e-6,

@@ -122,8 +122,12 @@ class SubsamplingDetector(SteadyStateDetector):
         max_error = self._abs_tol + self._rel_tol * rms_last # per signal
         margin = max_error - max_diff # per signal
 
-        # Find the critical signal, the signal with the smallest margin
-        critical = np.argmin(margin) # index of the smallest nmargin
+        result.steady = np.all(margin > 0) # type: ignore
+        result.period = period * ctx.dt
+        result.periods_checked = 2
+        result.correlation = correlation
+        result.rms_last = rms_last
+        result.abs_diff = np.max(diff_abs, axis=1, keepdims=False) # 1D, one value per signal
 
         # Find the signal with the largest relative error
         idx = np.argmax(relative_error)
@@ -137,14 +141,8 @@ class SubsamplingDetector(SteadyStateDetector):
         result.max_absolute_error = max_diff[idx]
         result.rms_max_abs_err_component = rms_last[idx]
 
-        result.steady = np.all(margin > 0) # type: ignore
-        result.period = period * ctx.dt
-        result.periods_checked = 2
-        result.correlation = correlation
-
-        result.rms_last = rms_last.flatten()
-        result.abs_diff = np.max(diff_abs,axis=1,keepdims=True).flatten()
-#        result.rel_err = (result.abs_diff / result.rms_last).flatten()
+        # Find the critical signal, the signal with the smallest margin
+        critical = np.argmin(margin) # index of the smallest nmargin
         result.idx_critical = critical
         result.critical = ctx.signal_info[critical]
         result.margin = margin[critical]

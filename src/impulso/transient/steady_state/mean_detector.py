@@ -53,18 +53,18 @@ class MeanSteadyStateDetector(SteadyStateDetector):
 
     def results(self,
                 ctx: Context,
-                metric: NDArray,
-                rms: NDArray
+                error_metric: NDArray, # 1D, one value per signal
+                rms: NDArray # 1D, one value per signal
                 ) -> SteadyStateAnalysisStatus:
         result: SteadyStateAnalysisStatus = ctx.result # type: ignore
 
-        relative_error = metric / rms # 2D, one value per signal
+        relative_error = error_metric / rms # 1D, one value per signal
 
         # Calculate the margin between the absolute difference between the periods
         # and the maximum error per signal. This is later used for reporting on
         # the worst performing signal.
-        max_error = self._abs_tol + self._rel_tol * rms # per signal
-        margin = max_error - metric # per signal
+        max_error = self._abs_tol + self._rel_tol * rms # 1D, one value per signal
+        margin = max_error - error_metric # 1D, one value per signal
 
         # Find the critical signal, the signal with the smallest margin
         critical = np.argmin(margin) # index of the smallest nmargin
@@ -76,14 +76,14 @@ class MeanSteadyStateDetector(SteadyStateDetector):
         result.rms_max_rel_err_component = rms[idx]
 
         # Find the signal with the largest absolute error
-        idx = np.argmax(metric)
+        idx = np.argmax(error_metric)
         result.max_absolute_error_component = ctx.signal_info[idx]
-        result.max_absolute_error = metric[idx]
+        result.max_absolute_error = error_metric[idx]
         result.rms_max_abs_err_component = rms[idx]
 
         result.steady = np.all(margin > 0) # type: ignore
 
-        result.abs_diff = metric
+        result.abs_diff = error_metric
         result.rms_last = rms
         result.idx_critical = critical
         result.critical = ctx.signal_info[critical]

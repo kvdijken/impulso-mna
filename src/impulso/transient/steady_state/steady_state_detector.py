@@ -72,12 +72,11 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
     max_absolute_error_component: Optional[Component] = None
     rms_max_abs_err_component: Optional[float] = None
 
-    critical: Optional[Component] = None
-    idx_critical: Optional[int] = None
+    critical: Optional[Component] = None # The component with its values closest to the limit of steady state
+    idx_critical: Optional[int] = None # Index of the above component into abs_diff and rms_last
     margin: float = 0
 
     abs_diff: float | str = "N\\A"
-    rel_err: float | str = "N\\A"
     rms_last: Optional[NDArray] = None
 
 
@@ -266,7 +265,7 @@ def API_new_solve_transient_until_steady_state(
     _capacitors: List[Capacitor] # all capacitors in the circuit
     _inductors: List[Inductor] # all inductors in the circuit
     _rows: int # sum of the number of capacitors and inductors, to build a history array
-    capacitor_nodes: List[Tuple[Node,Node]] # capacitor nodes, used to calculate cap voltage history
+    _capacitor_nodes: List[Tuple[Node,Node]] # capacitor nodes, used to calculate cap voltage history
 
     def initialise(ctx: Context) -> None:
         '''
@@ -274,13 +273,13 @@ def API_new_solve_transient_until_steady_state(
         Collects all capacitors and inductors, and creates a
         nodes-list for all capacitor nodes.
         '''
-        nonlocal _capacitors, _inductors, _rows, capacitor_nodes
+        nonlocal _capacitors, _inductors, _rows, _capacitor_nodes
 
         # Collect all capacitors and inductors
         _capacitors = circuit.all_of_type(Capacitor) # pyright: ignore
         _inductors = circuit.all_of_type(Inductor) # pyright: ignore
 
-        # Create signal info for debugging purposes.
+        # Create signal info for reporting purposes.
         # This is a one-time action.
         ctx.signal_info = defaultdict()
         for i, comp in enumerate(_capacitors+_inductors): # This creates a dependency with steady_state()
@@ -291,10 +290,10 @@ def API_new_solve_transient_until_steady_state(
         # the capacitors can be calculated later. There is no
         # history recorded for the capcitor voltages, only for
         # the node voltages.
-        capacitor_nodes = []
+        _capacitor_nodes = []
         for comp in _capacitors:
             i, j = ctx.nodes_query_fn(comp)
-            capacitor_nodes.append((i,j))
+            _capacitor_nodes.append((i,j))
 
         _rows = len(_inductors) + len(_capacitors)
         if _rows == 0:
@@ -342,7 +341,7 @@ def API_new_solve_transient_until_steady_state(
         part = slice(start, ctx.steps) # which part of the history to consider
 
         # Collect the capacitor voltage histories
-        for i, nodes in enumerate(capacitor_nodes):
+        for i, nodes in enumerate(_capacitor_nodes):
             # Get the voltage history for both terminals
             v0 = ctx.vc_[ctx.idx_[nodes[0]], part]
             v1 = ctx.vc_[ctx.idx_[nodes[1]], part]
