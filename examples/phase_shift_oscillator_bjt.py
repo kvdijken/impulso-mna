@@ -51,11 +51,11 @@ circuit.add(C4, [GND,B])
 
 print(circuit)
 
-abs_tol = 5e-3
-rel_tol = 1e-3
+abs_tol = 5e-4
+rel_tol = 1e-2
 
 # Simulate
-if False:
+if True:
     t, v, i, result = API_new_solve_transient_until_steady_state(
                                                     circuit=circuit,
                                                     dt=1e-6,

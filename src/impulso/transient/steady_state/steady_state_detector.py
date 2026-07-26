@@ -49,6 +49,15 @@ class SteadyStateDetectorRegistry():
         return self._registry[id]
 
 
+# One place test for metric against tolerance.
+# Tolerance is a system wide system (strategy) of
+# relative and absolute tolerances, be it either
+# user exposed or internaly calculated.
+# Returns array of maximum errors for each channel
+# Another function has to test for steady state decision.
+def test(metric: NDArray) -> NDArray:
+    return
+
 
 @dataclass
 class SteadyStateAnalysisStatus(TransientAnalysisStatus):
@@ -66,10 +75,12 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
     # Only relevant in case of steady state
     max_relative_error: float | str = "N\\A"
     max_relative_error_component: Optional[Component] = None
+    idx_max_rel: Optional[int] = None
     rms_max_rel_err_component: Optional[float] = None
 
     max_absolute_error: float | str = "N\\A"
     max_absolute_error_component: Optional[Component] = None
+    idx_max_abs: Optional[int] = None
     rms_max_abs_err_component: Optional[float] = None
 
     critical: Optional[Component] = None # The component with its values closest to the limit of steady state
@@ -90,15 +101,15 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
             return "A"
         return ""
 
-    def __str__(self) -> str:
+    def voltage_current(self, component: Component) -> str:
+        s = component.id
+        if isinstance(component, Capacitor):
+            s += ".voltage"
+        elif isinstance(component, Inductor):
+            s += ".current"
+        return s
 
-        def voltage_current(component: Component) -> str:
-            s = component.id
-            if isinstance(component, Capacitor):
-                s += ".voltage"
-            elif isinstance(component, Inductor):
-                s += ".current"
-            return s
+    def __str__(self) -> str:
 
         s = f"Steady state detection result:\n"
         s += f"  Detector: {self.detector}\n"
@@ -110,21 +121,21 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
         s += f"  Simulation time: {Quantity(self.simulation_time,'s').render()}\n"
         s += f"  Signals checked: {self.signals}\n"
         s += f"  Window size: {self.window} samples\n"
-        if self.max_relative_error_component:
-            s += f"  Signal with highest relative error: {voltage_current(self.max_relative_error_component)}\n"
+        if self.max_relative_error_component and False:
+            s += f"  Signal with highest relative error: {self.voltage_current(self.max_relative_error_component)}\n"
             u = self._units(self.max_relative_error_component)
             s += f"    Relative error: {self.max_relative_error}\n"
             x = self.rms_max_rel_err_component * self.max_relative_error
             s += f"    Absolute error: {Quantity(x,units=u).render()}\n"
             s += f"    RMS: {Quantity(self.rms_max_rel_err_component,units=u).render()}\n"
-        if self.max_absolute_error_component:
-            s += f"  Signal with highest absolute error: {voltage_current(self.max_absolute_error_component)}\n"
+        if self.max_absolute_error_component and False:
+            s += f"  Signal with highest absolute error: {self.voltage_current(self.max_absolute_error_component)}\n"
             u = self._units(self.max_absolute_error_component)
             s += f"    Absolute error: {Quantity(self.max_absolute_error,units=u).render()}\n"
             x = self.max_absolute_error / self.rms_max_abs_err_component
             s += f"    Relative error: {x}\n"
             s += f"    RMS: {Quantity(self.rms_max_abs_err_component,units=u).render()}\n"
-        if self.critical:
+        if self.critical and False:
             s += f"  Critical component (smallest tolerance margin): {self.critical.id}\n"
             u = self._units(self.critical)
             s += f"    Absolute error: {Quantity(self.abs_diff[self.idx_critical],units=u).render()}\n"

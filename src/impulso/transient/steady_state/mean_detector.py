@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
+from quantiphy import Quantity
 
 from ...components.component import Context
 from .steady_state_detector import SteadyStateDetector, SteadyStateAnalysisStatus, Signals, registry
@@ -19,16 +20,39 @@ MEAN_STEADY_STATE: str = "mean_detector"
 
 @dataclass
 class MeanSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
-    mean: Optional[NDArray] = None
+    rms_2nd: Optional[NDArray] = None # 1D, per signal, RMS of 2nd half of observation window
+    mean_diff: Optional[float] = None # Difference between the mean value of the
+                                      # first and the second halve of the observation
+                                      # window.
+    mean: Optional[NDArray] = None # 1D per signal, mean value of 2nd half of observation window
 
     def __str__(self):
         s = super().__str__()
-        if self.mean is not None:
-            # TODO: Is this usefull? Mean values for analysed
-            # signals in steady state detection usually are
-            # not the same as mean values for the metrics
-            # in the circuit we are interested in.
-            s += f"  Mean values: {self.mean}\n"
+        if self.max_relative_error_component:
+            s += f"  Signal with highest relative error: {self.voltage_current(self.max_relative_error_component)}\n"
+            u = self._units(self.max_relative_error_component)
+            s += f"    Mean value: {Quantity(self.mean[self.idx_max_rel],units=u).render()}\n"
+            x = self.rms_max_rel_err_component * self.max_relative_error
+            s += f"    Absolute error: {Quantity(x,units=u).render()}\n"
+            s += f"    RMS: {Quantity(self.rms_max_rel_err_component,units=u).render()}\n"
+        if self.max_absolute_error_component:
+            s += f"  Signal with highest absolute error: {self.voltage_current(self.max_absolute_error_component)}\n"
+            u = self._units(self.max_absolute_error_component)
+            s += f"    Mean value: {Quantity(self.mean[self.idx_max_abs],units=u).render()}\n"
+            s += f"    Absolute error: {Quantity(self.max_absolute_error,units=u).render()}\n"
+            x = self.max_absolute_error / self.rms_max_abs_err_component
+            s += f"    Relative error: {x}\n"
+            s += f"    RMS: {Quantity(self.rms_max_abs_err_component,units=u).render()}\n"
+        if self.critical:
+            s += f"  Critical component (smallest tolerance margin): {self.critical.id}\n"
+            u = self._units(self.critical)
+            max_allowed = self.abs_tol + self.rel_tol * self.rms_2nd[self.idx_critical]
+            s += f"    Maximum allowed error: {Quantity(max_allowed,units=u).render()}\n"
+            s += f"    Absolute error (Δ_mean) 1st and 2nd window: {Quantity(self.mean_diff[self.idx_critical],units=u).render()}\n"
+            s += f"    Remaining margin: {Quantity(self.margin,units=u).render()}\n"
+            s += f"    Mean value: {Quantity(self.mean[self.idx_critical],units=u).render()}\n"
+            s += f"    RMS: {Quantity(self.rms_2nd[self.idx_critical],units=u).render()}\n"
+            s += f"    Relative error: {self.mean_diff[self.idx_critical] / self.rms_2nd[self.idx_critical]}\n"
         return s
 
 
@@ -51,46 +75,6 @@ class MeanSteadyStateDetector(SteadyStateDetector):
     __id__: str = MEAN_STEADY_STATE
     status_class: Type[SteadyStateAnalysisStatus] = MeanSteadyStateAnalysisStatus
 
-    def results(self,
-                ctx: Context,
-                error_metric: NDArray, # 1D, one value per signal
-                rms: NDArray # 1D, one value per signal
-                ) -> SteadyStateAnalysisStatus:
-        result: SteadyStateAnalysisStatus = ctx.result # type: ignore
-
-        relative_error = error_metric / rms # 1D, one value per signal
-
-        # Calculate the margin between the absolute difference between the periods
-        # and the maximum error per signal. This is later used for reporting on
-        # the worst performing signal.
-        max_error = self._abs_tol + self._rel_tol * rms # 1D, one value per signal
-        margin = max_error - error_metric # 1D, one value per signal
-
-        # Find the critical signal, the signal with the smallest margin
-        critical = np.argmin(margin) # index of the smallest nmargin
-
-        # Find the signal with the largest relative error
-        idx = np.argmax(relative_error)
-        result.max_relative_error_component = ctx.signal_info[idx]
-        result.max_relative_error = relative_error[idx] # 0D, max relative error over all signals
-        result.rms_max_rel_err_component = rms[idx]
-
-        # Find the signal with the largest absolute error
-        idx = np.argmax(error_metric)
-        result.max_absolute_error_component = ctx.signal_info[idx]
-        result.max_absolute_error = error_metric[idx]
-        result.rms_max_abs_err_component = rms[idx]
-
-        result.steady = np.all(margin > 0) # type: ignore
-
-        result.abs_diff = error_metric
-        result.rms_last = rms
-        result.idx_critical = critical
-        result.critical = ctx.signal_info[critical]
-        result.margin = margin[critical]
-
-        return result
-
     def steady_state(self, x: Signals, ctx: Context) -> MeanSteadyStateAnalysisStatus:
         # Calculate metric
         half = self._window // 2
@@ -99,15 +83,45 @@ class MeanSteadyStateDetector(SteadyStateDetector):
         mean_diff = np.abs(mean_last - mean_prev) # 1D, difference between means of 1st and 2nd halves, per signal
 
         # Calculate RMS
-        rms_last = np.sqrt(np.mean(x[:,-half:]**2, axis=1, keepdims=False)) # 1D, per signal
-        rms_last = np.maximum(rms_last, 1e-12) # protect against divbyzero, 1D, per signal
+        rms_2nd = np.sqrt(np.mean(x[:,-half:]**2, axis=1, keepdims=False)) # 1D, per signal
+        rms_2nd = np.maximum(rms_2nd, 1e-12) # protect against divbyzero, 1D, per signal
 
         # Compute final result of this analysis
-        ctx.result = self.results(ctx, mean_diff, rms_last)
+        relative_error = mean_diff / rms_2nd # 1D, one value per signal
 
-        ctx.result.mean = mean_last # type: ignore
+        # Calculate the margin between the absolute difference between the periods
+        # and the maximum error per signal. This is later used for reporting on
+        # the worst performing signal.
+        max_error = self._abs_tol + self._rel_tol * rms_2nd # 1D, one value per signal
+        margin = max_error - mean_diff # 1D, one value per signal
 
-        return ctx.result # type: ignore
+        result: MeanSteadyStateAnalysisStatus = ctx.result
+
+        # Find the signal with the largest relative error
+        result.idx_max_rel = (idx := np.argmax(relative_error))
+        result.max_relative_error_component = ctx.signal_info[idx]
+        result.max_relative_error = relative_error[idx] # 0D, max relative error over all signals
+        result.rms_max_rel_err_component = rms_2nd[idx]
+
+        # Find the signal with the largest absolute error
+        result.idx_max_abs = (idx := np.argmax(mean_diff))
+        result.max_absolute_error_component = ctx.signal_info[idx]
+        result.max_absolute_error = mean_diff[idx]
+        result.rms_max_abs_err_component = rms_2nd[idx]
+
+        result.steady = np.all(margin > 0) # type: ignore
+
+        result.mean_diff = mean_diff
+        result.rms_2nd = rms_2nd
+
+        # Find the critical signal, the signal with the smallest margin
+        result.idx_critical = (idx_critical := np.argmin(margin)) # index of the smallest nmargin
+        result.critical = ctx.signal_info[idx_critical]
+        result.margin = margin[idx_critical]
+
+        result.mean = mean_last # type: ignore
+
+        return result # type: ignore
 
 
 registry.register(MeanSteadyStateDetector)
