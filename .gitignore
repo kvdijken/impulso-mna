@@ -132,3 +132,4 @@ docs/_build/
 # Data files
 # =========================
 *.pickle
+*.csv

@@ -53,12 +53,13 @@ print(circuit)
 
 abs_tol = 5e-4
 rel_tol = 1e-2
+dt = 1e-6
 
 # Simulate
 if True:
     t, v, i, result = API_new_solve_transient_until_steady_state(
                                                     circuit=circuit,
-                                                    dt=1e-6,
+                                                    dt=dt,
                                                     window_time=1e-3,
                                                     detector_id=MEAN_STEADY_STATE,
                                                     abs_tol=abs_tol,

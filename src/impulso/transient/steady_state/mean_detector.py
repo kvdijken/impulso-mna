@@ -7,6 +7,7 @@ of a slowly changing signal.
 '''
 from typing import Type, Optional
 from dataclasses import dataclass
+import csv
 
 import numpy as np
 from numpy.typing import NDArray
@@ -21,7 +22,7 @@ MEAN_STEADY_STATE: str = "mean_detector"
 @dataclass
 class MeanSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
     rms_2nd: Optional[NDArray] = None # 1D, per signal, RMS of 2nd half of observation window
-    mean_diff: Optional[float] = None # Difference between the mean value of the
+    mean_diff: Optional[NDArray] = None # Difference between the mean value of the
                                       # first and the second halve of the observation
                                       # window.
     mean: Optional[NDArray] = None # 1D per signal, mean value of 2nd half of observation window
@@ -75,6 +76,13 @@ class MeanSteadyStateDetector(SteadyStateDetector):
     __id__: str = MEAN_STEADY_STATE
     status_class: Type[SteadyStateAnalysisStatus] = MeanSteadyStateAnalysisStatus
 
+    def _log(self,
+             ctx: Context,
+             result: MeanSteadyStateAnalysisStatus) -> None:
+        with open('steady_state.csv', 'a', newline='') as csvfile:
+            writer = csv.writer(csvfile, delimiter=',')
+            writer.writerow([ctx.t, result.steady, result.mean_diff[result.idx_critical]])
+
     def steady_state(self, x: Signals, ctx: Context) -> MeanSteadyStateAnalysisStatus:
         # Calculate metric
         half = self._window // 2
@@ -120,6 +128,8 @@ class MeanSteadyStateDetector(SteadyStateDetector):
         result.margin = margin[idx_critical]
 
         result.mean = mean_last # type: ignore
+
+        self._log(ctx, result)
 
         return result # type: ignore
 

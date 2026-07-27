@@ -1,6 +1,13 @@
 import inspect
 import cProfile, pstats, io
 
+import sys
+import tty
+import termios
+import select
+
+
+
 
 
 def print_function_parameters(stack_depth: int = 1) -> None:
@@ -50,3 +57,20 @@ def profile(fn):
         print(s.getvalue())
         return result
     return inner
+
+
+class KeyboardPoller:
+    def __enter__(self):
+        self.fd = sys.stdin.fileno()
+        self.old_settings = termios.tcgetattr(self.fd)
+        tty.setcbreak(self.fd)
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old_settings)
+
+    def get_key(self):
+        """Return one key, or None if no key is waiting."""
+        if select.select([sys.stdin], [], [], 0)[0]:
+            return sys.stdin.read(1)
+        return None

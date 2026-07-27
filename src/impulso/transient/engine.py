@@ -6,6 +6,7 @@ from ..circuit import Circuit
 from ..components.component import Context, Component
 from ..acdc import Statistics, Statistics, Solver_ACDC, Time
 from ..pivot import *
+from ..helpers import KeyboardPoller
 
 
 class Solver_Transient(Solver_ACDC):
@@ -233,7 +234,10 @@ class Solver_Transient(Solver_ACDC):
         The initial condition solve will be done by this method.
         '''
         self._show_output = show_output
-        with Statistics(show=show_output,owner=stats) as _stats:
+        with (
+               Statistics(show=show_output,owner=stats) as _stats,
+               KeyboardPoller() as kb
+              ):
             ic_voltages, ic_currents = self.solve_initial_condition(show_output=show_output, stats=_stats)
 
             time_ = [0.]
