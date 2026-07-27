@@ -51,7 +51,7 @@ circuit.add(C4, [GND,B])
 
 print(circuit)
 
-abs_tol = 5e-4
+abs_tol = 1e-4
 rel_tol = 1e-2
 dt = 1e-6
 

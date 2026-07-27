@@ -97,7 +97,10 @@ class Solver_Transient(Solver_ACDC):
         # Extend the context variable to include an index
         # to the last valid timestep in the voltage and current history.
         self._show_output = show_output
-        with Statistics(show=show_output,owner=stats) as _stats:
+        with (
+              Statistics(show=show_output,owner=stats) as _stats,
+              KeyboardPoller() as kb
+             ):
             # Solve initial condition
             ic_voltages, ic_currents = self.solve_initial_condition(show_output=show_output, stats=_stats)
 
@@ -162,6 +165,9 @@ class Solver_Transient(Solver_ACDC):
                 try:
                     stop = False
                     while not stop:
+                        if kb.get_key() == 'q':
+                            print('\nQ-key pressed, quiting\n')
+                            break
                         v, i = self.solve_single_timestep(stats=_stats)
                         if steps_done == size_steps:
                             # Enlarge the vc_ array
