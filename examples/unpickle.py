@@ -19,11 +19,6 @@ my_data = genfromtxt(fname, delimiter=',')
 t2 = my_data[:,0].T
 err = my_data[:,2].T
 
-#df = pd.read_csv(fname, sep=',', header=None)
-#df.sort_values(by=0)
-#t2 = df[0].to_numpy()
-#err = df[2].to_numpy()
-
 fig, axL = plt.subplots()
 axR = axL.twinx()
 axL.plot(t,v['C'],'k')
