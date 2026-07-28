@@ -1,4 +1,7 @@
 import matplotlib.pyplot as plt
+import pickle
+from datetime import datetime
+
 from impulso import *
 from impulso.transient import *
 
@@ -76,6 +79,13 @@ else:
                                                     show_output=True)
 
 print("\n"+str(result))
+
+# Pickle
+date_time = datetime.now().strftime("%m-%d-%Y, %H:%M:%S")
+fname = f"phase_shift_oscillator_bjt.pickle {date_time}"
+with open(fname, 'wb') as f:
+    pickle.dump((t,v,i,result), f, pickle.HIGHEST_PROTOCOL)
+
 
 # Plot
 plt.plot(t,v[C],'k')
