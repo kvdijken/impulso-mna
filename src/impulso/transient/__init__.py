@@ -2,7 +2,6 @@ from .base import *
 from .engine import Solver_Transient
 from .fixed_time import FixedTimeAnalysisStatus, API_solve_transient_fixed_time
 from .steady_state.steady_state_detector import (
-    API_solve_transient_until_steady_state,
     API_new_solve_transient_until_steady_state,
     SteadyStateDetectorRegistry,
     registry,

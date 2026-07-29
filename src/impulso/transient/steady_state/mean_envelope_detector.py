@@ -73,6 +73,14 @@ class MeanEnvelopeSteadyStateDetector(SteadyStateDetector):
     tolerance. This may a periodic signal never
     to be classified as steady state if its amplitude
     is above threshold.
+
+    For mean steady state detection abs_tol and rel_tol
+    are used. rel_tol is checked against the rms
+    of the latest half of the observation window.
+
+    For envelope steady state detection abs_tol is
+    not used. rel_tol is checked against the envelope
+    of the latest half of the observation window.
     '''
 
     __id__: str = MEAN_ENVELOPE_STEADY_STATE
@@ -140,6 +148,11 @@ class MeanEnvelopeSteadyStateDetector(SteadyStateDetector):
         # ======================
         env_last = np.max(x_last) - np.min(x_last)
         env_prev = np.max(x_prev) - np.min(x_prev)
+        env_diff = np.abs(env_last - env_prev)
+        max_error = self._rel_tol * env_last
+        margin = max_error - env_diff
+        if result.steady:
+            result.steady = np.all(margin > 0)
 
         self._log(ctx, result)
 
