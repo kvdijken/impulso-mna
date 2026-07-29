@@ -54,7 +54,7 @@ circuit.add(C4, [GND,B])
 
 print(circuit)
 
-abs_tol = 1e-4
+abs_tol = 1e-5
 rel_tol = 1e-2
 dt = 1e-6
 
@@ -63,8 +63,8 @@ if True:
     t, v, i, result = API_new_solve_transient_until_steady_state(
                                                     circuit=circuit,
                                                     dt=dt,
-                                                    window_time=1e-3,
-                                                    detector_id=MEAN_STEADY_STATE,
+                                                    window_time=5e-3,
+                                                    detector_id=MEAN_ENVELOPE_STEADY_STATE,
                                                     abs_tol=abs_tol,
                                                     rel_tol=rel_tol,
                                                     show_output=True)

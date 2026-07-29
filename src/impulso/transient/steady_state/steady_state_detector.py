@@ -65,6 +65,10 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
     rel_tol: float
     abs_tol: float
     window: int # samples
+    window_time: float # window time in seconds
+                       # This is stored separate of 'window', which
+                       # is in samples, as in the future the time
+                       # stepsize may be variable.
     simulation_time: float # seconds
     signals: int # number of signals (components) in the steady-state detection
 
@@ -120,7 +124,7 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
         s += f"  Steady state reached: {self.steady}\n"
         s += f"  Simulation time: {Quantity(self.simulation_time,'s').render()}\n"
         s += f"  Signals checked: {self.signals}\n"
-        s += f"  Window size: {self.window} samples\n"
+        s += f"  Window size: {Quantity(self.window_time,units='s').render()} \\ {self.window} samples\n"
         if self.max_relative_error_component and False:
             s += f"  Signal with highest relative error: {self.voltage_current(self.max_relative_error_component)}\n"
             u = self._units(self.max_relative_error_component)
@@ -206,23 +210,26 @@ class SteadyStateDetector(ABC):
                                             rel_tol=self._rel_tol,
                                             abs_tol=self._abs_tol,
                                             window=self._window,
-                                                    simulation_time=ctx.t,
-                                                    signals=signals,
-                                                    too_soon=True)
+                                            window_time=self._window * ctx.dt,
+                                            simulation_time=ctx.t,
+                                            signals=signals,
+                                            too_soon=True)
         if self.too_late(ctx):
             return False, self.status_class(detector=self.__id__,
                                             rel_tol=self._rel_tol,
                                             abs_tol=self._abs_tol,
                                             window=self._window,
-                                                    simulation_time=ctx.t,
-                                                    signals=signals,
-                                                    too_late=True)
+                                            window_time=self._window * ctx.dt,
+                                            simulation_time=ctx.t,
+                                            signals=signals,
+                                            too_late=True)
         return True, self.status_class(detector=self.__id__,
                                             rel_tol=self._rel_tol,
                                             abs_tol=self._abs_tol,
                                             window=self._window,
-                                               simulation_time=ctx.t,
-                                               signals=signals)
+                                            window_time=self._window * ctx.dt,
+                                            simulation_time=ctx.t,
+                                            signals=signals)
 
     @abstractmethod
     def steady_state(self,

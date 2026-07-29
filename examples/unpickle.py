@@ -9,6 +9,8 @@ fname = f"phase_shift_oscillator_bjt.pickle"
 with open(fname, 'rb') as f:
     t,v,i,result = pickle.load(f)
 
+print(result)
+
 # Source - https://stackoverflow.com/a/3519314
 # Posted by Andrew, modified by community. See post 'Timeline' for change history
 # Retrieved 2026-07-28, License - CC BY-SA 4.0
