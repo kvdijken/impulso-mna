@@ -59,18 +59,40 @@ def profile(fn):
     return inner
 
 
+import io
+import select
+import sys
+import termios
+import tty
+
+
 class KeyboardPoller:
     def __enter__(self):
-        self.fd = sys.stdin.fileno()
+        self.enabled = False
+
+        try:
+            self.fd = sys.stdin.fileno()
+        except (io.UnsupportedOperation, AttributeError):
+            # stdin is being redirected (e.g. pytest)
+            return self
+
+        if not sys.stdin.isatty():
+            return self
+
         self.old_settings = termios.tcgetattr(self.fd)
         tty.setcbreak(self.fd)
+        self.enabled = True
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
-        termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old_settings)
+        if self.enabled:
+            termios.tcsetattr(self.fd, termios.TCSADRAIN, self.old_settings)
 
     def get_key(self):
-        """Return one key, or None if no key is waiting."""
+        if not self.enabled:
+            return None
+
         if select.select([sys.stdin], [], [], 0)[0]:
             return sys.stdin.read(1)
+
         return None
