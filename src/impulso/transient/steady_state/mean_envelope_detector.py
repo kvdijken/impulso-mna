@@ -1,9 +1,10 @@
 '''
-Detects steady state by comparing the mean of
-two windows of length self._window/2.
+Detects steady state by comparing the mean and
+the envelope of two windows of length self._window/2.
 
 This may be useful for noisy signals on top
-of a slowly changing signal.
+of a slowly changing signal. Even an oscillating
+signal may be steady state detected.
 '''
 from typing import Type, Optional
 from dataclasses import dataclass
@@ -25,7 +26,9 @@ class MeanEnvelopeSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
     mean_diff: Optional[NDArray] = None # Difference between the mean value of the
                                       # first and the second halve of the observation
                                       # window.
-    mean: Optional[NDArray] = None # 1D per signal, mean value of 2nd half of observation window
+    mean: Optional[NDArray] = None # 1D, per signal, mean value of 2nd half of observation window
+    env: Optional[NDArray] = None # 1D, per signal
+    env_diff: Optional[NDArray] = None # 1D, per signal
 
     def __str__(self):
         s = super().__str__()
@@ -47,13 +50,15 @@ class MeanEnvelopeSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
         if self.critical:
             s += f"  Critical component (smallest tolerance margin): {self.critical.id}\n"
             u = self._units(self.critical)
+            s += "    Mean:\n"
             max_allowed = self.abs_tol + self.rel_tol * self.rms_2nd[self.idx_critical]
-            s += f"    Maximum allowed error: {Quantity(max_allowed,units=u).render()}\n"
-            s += f"    Absolute error (Δ_mean) 1st and 2nd window: {Quantity(self.mean_diff[self.idx_critical],units=u).render()}\n"
-            s += f"    Remaining margin: {Quantity(self.margin,units=u).render()}\n"
-            s += f"    Mean value: {Quantity(self.mean[self.idx_critical],units=u).render()}\n"
-            s += f"    RMS: {Quantity(self.rms_2nd[self.idx_critical],units=u).render()}\n"
-            s += f"    Relative error: {self.mean_diff[self.idx_critical] / self.rms_2nd[self.idx_critical]}\n"
+            s += f"      Maximum allowed error: {Quantity(max_allowed,units=u).render()}\n"
+            s += f"      Absolute error (Δ_mean) 1st and 2nd window: {Quantity(self.mean_diff[self.idx_critical],units=u).render()}\n"
+            s += f"      Remaining margin: {Quantity(self.margin,units=u).render()}\n"
+            s += f"      Mean value: {Quantity(self.mean[self.idx_critical],units=u).render()}\n"
+            s += f"      RMS: {Quantity(self.rms_2nd[self.idx_critical],units=u).render()}\n"
+            s += f"      Relative error: {self.mean_diff[self.idx_critical] / self.rms_2nd[self.idx_critical]}\n"
+            s += "    Envelope:\n"
         return s
 
 
@@ -137,6 +142,9 @@ class MeanEnvelopeSteadyStateDetector(SteadyStateDetector):
         result.mean_diff = mean_diff
         result.rms_2nd = rms_2nd
 
+        # TODO split critical for mean and envelope, may be
+        # different signals for both
+        
         # Find the critical signal, the signal with the smallest margin
         result.idx_critical = (idx_critical := np.argmin(margin)) # index of the smallest nmargin
         result.critical = ctx.signal_info[idx_critical]
@@ -149,8 +157,13 @@ class MeanEnvelopeSteadyStateDetector(SteadyStateDetector):
         env_last = np.max(x_last) - np.min(x_last)
         env_prev = np.max(x_prev) - np.min(x_prev)
         env_diff = np.abs(env_last - env_prev)
-        max_error = self._rel_tol * env_last
+        max_error = self._rel_tol * env_last # Envelopes will only be checked
+                                             # for relative tolerance.
         margin = max_error - env_diff
+        result.env = env_last
+        result.env_diff = env_diff
+
+        # Both mean and envelope must be within tolerance
         if result.steady:
             result.steady = np.all(margin > 0)
 
