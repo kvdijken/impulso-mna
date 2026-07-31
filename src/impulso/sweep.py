@@ -29,21 +29,6 @@ def API_ac_sweep(circuit: Circuit,
     return result # pyright: ignore[reportReturnType]
 
 
-def iter_with_last(iterable):
-    it = iter(iterable)
-
-    try:
-        prev = next(it)
-    except StopIteration:
-        return
-
-    for item in it:
-        yield prev, False
-        prev = item
-
-    yield prev, True
-
-
 def API_dc_sweep(circuit: Circuit,
                  dc_source: DCVoltageSource | DCCurrentSource,
                  dc_range: Iterable[float],

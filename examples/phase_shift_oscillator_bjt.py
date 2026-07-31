@@ -67,7 +67,8 @@ if True:
                                                     detector_id=MEAN_ENVELOPE_STEADY_STATE,
                                                     abs_tol=abs_tol,
                                                     rel_tol=rel_tol,
-                                                    show_output=True)
+                                                    show_output=True,
+                                                    test_every_timestep=True)
 else:
     t, v, i, result = API_new_solve_transient_until_steady_state(
                                                     circuit=circuit,

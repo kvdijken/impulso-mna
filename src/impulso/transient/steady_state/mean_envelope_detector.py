@@ -14,7 +14,7 @@ import numpy as np
 from numpy.typing import NDArray
 from quantiphy import Quantity
 
-from ...components.component import Context
+from ...components.component import Context, Component
 from .steady_state_detector import SteadyStateDetector, SteadyStateAnalysisStatus, Signals, registry
 
 
@@ -29,17 +29,21 @@ class MeanEnvelopeSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
     mean: Optional[NDArray] = None # 1D, per signal, mean value of 2nd half of observation window
     env: Optional[NDArray] = None # 1D, per signal
     env_diff: Optional[NDArray] = None # 1D, per signal
+    critical_env: Optional[Component] = None # The component with its values closest to the limit of steady state
+    idx_critical_env: Optional[int] = None # Index of the above component into abs_diff and rms_last
+    margin_env: float = 0
+
 
     def __str__(self):
         s = super().__str__()
-        if self.max_relative_error_component:
+        if self.max_relative_error_component and False: # Too much info, needs to be split as well for mean and envelope
             s += f"  Signal with highest relative error: {self.voltage_current(self.max_relative_error_component)}\n"
             u = self._units(self.max_relative_error_component)
             s += f"    Mean value: {Quantity(self.mean[self.idx_max_rel],units=u).render()}\n"
             x = self.rms_max_rel_err_component * self.max_relative_error
             s += f"    Absolute error: {Quantity(x,units=u).render()}\n"
             s += f"    RMS: {Quantity(self.rms_max_rel_err_component,units=u).render()}\n"
-        if self.max_absolute_error_component:
+        if self.max_absolute_error_component and False: # Too much info, needs to be split as well for mean and envelope
             s += f"  Signal with highest absolute error: {self.voltage_current(self.max_absolute_error_component)}\n"
             u = self._units(self.max_absolute_error_component)
             s += f"    Mean value: {Quantity(self.mean[self.idx_max_abs],units=u).render()}\n"
@@ -47,10 +51,10 @@ class MeanEnvelopeSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
             x = self.max_absolute_error / self.rms_max_abs_err_component
             s += f"    Relative error: {x}\n"
             s += f"    RMS: {Quantity(self.rms_max_abs_err_component,units=u).render()}\n"
+        s +=  "  Mean calculations:\n"
         if self.critical:
-            s += f"  Critical component (smallest tolerance margin): {self.critical.id}\n"
+            s += f"    Critical component (smallest tolerance margin): {self.critical.id}\n"
             u = self._units(self.critical)
-            s += "    Mean:\n"
             max_allowed = self.abs_tol + self.rel_tol * self.rms_2nd[self.idx_critical]
             s += f"      Maximum allowed error: {Quantity(max_allowed,units=u).render()}\n"
             s += f"      Absolute error (Δ_mean) 1st and 2nd window: {Quantity(self.mean_diff[self.idx_critical],units=u).render()}\n"
@@ -58,7 +62,16 @@ class MeanEnvelopeSteadyStateAnalysisStatus(SteadyStateAnalysisStatus):
             s += f"      Mean value: {Quantity(self.mean[self.idx_critical],units=u).render()}\n"
             s += f"      RMS: {Quantity(self.rms_2nd[self.idx_critical],units=u).render()}\n"
             s += f"      Relative error: {self.mean_diff[self.idx_critical] / self.rms_2nd[self.idx_critical]}\n"
-            s += "    Envelope:\n"
+        s += "  Envelope calculations:\n"
+        if self.critical_env:
+            s += f"    Critical component (smallest tolerance margin): {self.critical_env.id}\n"
+            u = self._units(self.critical_env)
+            max_allowed = self.rel_tol * self.env[self.idx_critical_env]
+            s += f"      Maximum allowed error: {Quantity(max_allowed,units=u).render()}\n"
+            s += f"      Absolute error (Δ_env) 1st and 2nd window: {Quantity(self.env_diff[self.idx_critical_env],units=u).render()}\n"
+            s += f"      Remaining margin: {Quantity(self.margin_env,units=u).render()}\n"
+            s += f"      Envelope: {Quantity(self.env[self.idx_critical_env],units=u).render()}\n"
+            s += f"      Relative error: {self.env_diff[self.idx_critical_env] / self.env[self.idx_critical_env]}\n"
         return s
 
 
@@ -142,9 +155,6 @@ class MeanEnvelopeSteadyStateDetector(SteadyStateDetector):
         result.mean_diff = mean_diff
         result.rms_2nd = rms_2nd
 
-        # TODO split critical for mean and envelope, may be
-        # different signals for both
-        
         # Find the critical signal, the signal with the smallest margin
         result.idx_critical = (idx_critical := np.argmin(margin)) # index of the smallest nmargin
         result.critical = ctx.signal_info[idx_critical]
@@ -154,14 +164,18 @@ class MeanEnvelopeSteadyStateDetector(SteadyStateDetector):
 
         # Envelope calculations:
         # ======================
-        env_last = np.max(x_last) - np.min(x_last)
-        env_prev = np.max(x_prev) - np.min(x_prev)
+        env_last = np.max(x_last,axis=1,keepdims=False) - np.min(x_last,axis=1,keepdims=False)
+        env_prev = np.max(x_prev,axis=1,keepdims=False) - np.min(x_prev,axis=1,keepdims=False)
         env_diff = np.abs(env_last - env_prev)
         max_error = self._rel_tol * env_last # Envelopes will only be checked
                                              # for relative tolerance.
         margin = max_error - env_diff
         result.env = env_last
         result.env_diff = env_diff
+
+        result.idx_critical_env = (idx_critical_env := np.argmin(margin)) # index of the smallest nmargin
+        result.critical_env = ctx.signal_info[idx_critical_env]
+        result.margin_env = margin[idx_critical_env]
 
         # Both mean and envelope must be within tolerance
         if result.steady:
