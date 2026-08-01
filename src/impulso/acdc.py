@@ -342,12 +342,12 @@ class Solver_ACDC():
 
     def _extract_currents(self,
                           return_real: bool
-                          ) -> dict:
+                          ) -> dict[str|Component, Tuple[complex, ...]]: # dict comp_id | component -> complex current
         currents = {}
         for comp in self._current_components:
             i = comp.current(self.ctx)
             if return_real:
-                # TODO Fix voor components which define mutiple currents
+                # TODO Fix voor components which define mutiple currents such as BJT
                 i = np.real(i)
             currents[comp.id] = i # by id
             currents[comp] = i # by Component

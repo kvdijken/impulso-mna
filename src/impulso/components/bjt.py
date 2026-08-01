@@ -87,6 +87,9 @@ class Rout(Component):
         return vd * g
 
 
+_NPN = 'NPN'
+_PNP = 'PNP'
+
 class BJT(CompoundComponent, BJTLike):
     # Ebers-Moll approximation for a BJT
 
@@ -111,14 +114,13 @@ class BJT(CompoundComponent, BJTLike):
                  cbe: float,
                  id=None,
                  ):
-        assert(bjttype in ['NPN', 'PNP']), f"Invalid BJT type {type}. Must be 'NPN' or 'PNP'."
+        assert(bjttype in [_NPN, _PNP]), f"Invalid BJT type {type}. Must be 'NPN' or 'PNP'."
         self.bjttype = bjttype
         self.alpha_f = alpha_f
         self.alpha_r = alpha_r
         self.ro = ro
         self.Va = Va
         super().__init__(id=id)
-        self._id = uuid.uuid4().hex
         self._b0 = f"{self.id}_b0"
         self._e0 = f"{self.id}_e0"
         self._e02 = f"{self.id}_e02"
@@ -160,14 +162,14 @@ class BJT(CompoundComponent, BJTLike):
 
         # base-emitter diode
         self.be_diode = Diode(id=f"{self.id}_Dbe")
-        if self.bjttype == 'NPN':
+        if self.bjttype == _NPN:
             circuit.add(self.be_diode, [self._b0,self._e02])
         else:
             circuit.add(self.be_diode, [self._e02,self._b0])
 
         # base-collector diode
         self.bc_diode = Diode(id=f"{self.id}_Dbc")
-        if self.bjttype == 'NPN':
+        if self.bjttype == _NPN:
             circuit.add(self.bc_diode, [self._b0,self._c02])
         else:
             circuit.add(self.bc_diode, [self._c02,self._b0])
@@ -181,24 +183,24 @@ class BJT(CompoundComponent, BJTLike):
         circuit.add(self.v0c, [self._c0,c])
 
         # forward current amplification
-        if self.bjttype == 'NPN':
+        if self.bjttype == _NPN:
             _a = self.alpha_f
         else:
             _a = -self.alpha_f
         self.cccs_f = CCCS(A=_a, id=f"{self.id}_CCCSf")
-        if self.bjttype == 'NPN':
+        if self.bjttype == _NPN:
             circuit.add(self.cccs_f, [self._c0,self._b0])
         else:
             circuit.add(self.cccs_f, [self._b0,self._c0])
         self.cccs_f.connect(self.v0e2)
 
         # reverse current amplification
-        if self.bjttype == 'NPN':
+        if self.bjttype == _NPN:
             _a = self.alpha_r
         else:
             _a = -self.alpha_r
         self.cccs_r = CCCS(A=_a, id=f"{self.id}_CCCSr")
-        if self.bjttype == 'NPN':
+        if self.bjttype == _NPN:
             circuit.add(self.cccs_r, [self._e0,self._b0])
         else:
             circuit.add(self.cccs_r, [self._b0,self._e0])
@@ -221,6 +223,7 @@ class BJT(CompoundComponent, BJTLike):
 
     def current(self, ctx: Context) -> Tuple[complex,complex,complex]:
         # All currents positive going out of the terminal
+        # Returned as (Ie, Ib, Ic)
         ie = self.v0e.current(ctx)
         ib = self.v0b.current(ctx)
         ic = self.v0c.current(ctx)
@@ -242,7 +245,7 @@ class NPN(BJT):
                  cbe=12e-12,
                  id=None):
 
-        super().__init__(bjttype='NPN',
+        super().__init__(bjttype=_NPN,
                          id=id,
                          alpha_f=alpha_f,
                          alpha_r=alpha_r,
@@ -265,7 +268,7 @@ class PNP(BJT):
                  cbe=10e-12,
                  id=None):
 
-        super().__init__(bjttype='PNP',
+        super().__init__(bjttype=_PNP,
                          id=id,
                          alpha_f=alpha_f,
                          alpha_r=alpha_r,
