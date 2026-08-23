@@ -130,19 +130,19 @@ For each monitored signal it computes the mean of both halves,
 
 $$
 μ_{prev}
-$$​
+$$
 
 and
 
 $$
 μ_{last}
-$$	​
+$$
 
 and evaluates their difference,
 
 $$
 Δμ=∣μ_{last}−μ_{prev}∣
-$$.
+$$
 
 This quantity is tested against both an absolute and a relative tolerance,
 
@@ -160,7 +160,7 @@ The detector then computes the signal envelope over each half-window,
 
 $$
 E=max(x)−min(x)
-$$,
+$$
 
 and evaluates the envelope change,
 
@@ -241,7 +241,7 @@ Although computationally more expensive, it is considerably more accurate for ma
 
 ---
 
-# Why Simple Periodic Detection is Sometimes Insufficient
+### Why Simple Periodic Detection is Sometimes Insufficient
 
 Suppose the simulation timestep is
 
@@ -278,7 +278,7 @@ This effect becomes increasingly severe for:
 
 ---
 
-# Why Subsampling Helps
+### Why Subsampling Helps
 
 Subsampling solves this problem by reconstructing the previous waveform at arbitrary time positions.
 
@@ -310,6 +310,21 @@ As a result:
 * convergence becomes much smoother,
 * false steady-state failures are reduced,
 * accuracy improves without reducing the simulation timestep.
+
+---
+
+## Detector implementations in Impulso
+
+Impulso provides the following implementations of these steady-state detection strategies:
+
+| Detection strategy | Implementation |
+|---|---|
+| Constant-signal detection | `DCSteadyStateDetector` |
+| Mean-value detection | `MeanSteadyStateDetector` |
+| Mean and amplitude detection | `MeanEnvelopeSteadyStateDetector` |
+| Periodic detection | `PeriodicDetector` |
+| Subsampled periodic detection | `SubSamplingPeriodicDetector` |
+
 
 ---
 
