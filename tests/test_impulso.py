@@ -98,7 +98,7 @@ class Test_Circuit:
         nodes, comps = API_solve_dc(circuit)
         VR2 = nodes[2]
         assert(np.abs(VR2) < 1e-6)
-        IR2 = comps[R2.id]
+        IR2 = comps[R2]
         assert(np.abs(IR2) < 1e-6)
 
     def test_4(self):
@@ -1029,7 +1029,7 @@ class Test_transient:
         circuit.add(R1,[1, 0])
         print(circuit)
         time, nodes, comps, _ = API_solve_transient_fixed_time(circuit,t_stop=1, dt=1e-3)
-        IR1 = comps[R1.id][0]
+        IR1 = comps[R1][0]
         assert(within(IR1,0.001,0.1))
 
 

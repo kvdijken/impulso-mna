@@ -23,7 +23,7 @@ class Circuit:
     def __init__(self, ground_node: Node = 0):
         """Initialize an empty circuit."""
         self.components = []
-        self.component_not_added = {}
+        self.component_not_added = {} # TODO: change to List
         self.nodes = {}
         self.ground_node = self._proper_node(ground_node)
         self._prepared = False

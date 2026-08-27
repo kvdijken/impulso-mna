@@ -8,7 +8,7 @@ from .steady_state.steady_state_detector import (
     SteadyStateAnalysisStatus,
 )
 from .steady_state.dc_detector import DC_STEADY_STATE
-from .until import API_solve_transient_until, API_new_solve_transient_until
+from .until import API_new_solve_transient_until
 from .steady_state.subsampling_periodic_detector import SUBSAMPLING_STEADY_STATE
 from .steady_state.mean_detector import MEAN_STEADY_STATE, MeanSteadyStateAnalysisStatus
 from .steady_state.mean_envelope_detector import MEAN_ENVELOPE_STEADY_STATE, MeanEnvelopeSteadyStateAnalysisStatus

@@ -9,6 +9,7 @@ from quantiphy import Quantity
 
 from .base import Analysis, TopologyError, Node
 from .components.component import Component, Context
+from .components.bjt import NPN
 from .circuit import Circuit
 from .sources.source import PowerSource
 from .helperregistry import registry, StampingHelper
@@ -345,12 +346,16 @@ class Solver_ACDC():
                           ) -> dict[str|Component, Tuple[complex, ...]]: # dict comp_id | component -> complex current
         currents = {}
         for comp in self._current_components:
-            i = comp.current(self.ctx)
+            current = comp.current(self.ctx)
             if return_real:
-                # TODO Fix voor components which define mutiple currents such as BJT
-                i = np.real(i)
-            currents[comp.id] = i # by id
-            currents[comp] = i # by Component
+                if isinstance(current, tuple):
+                    current = tuple([c.real for c in current])
+                else:
+                    current = current.real
+            # TODO: Decide if we want to return currents by component id or by Component instance.
+            # Several functions define a return type of only Component, not str
+            currents[comp.id] = current # by id
+            currents[comp] = current # by Component
         return currents
 
 

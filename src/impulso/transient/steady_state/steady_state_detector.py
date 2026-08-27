@@ -21,7 +21,7 @@ from ...circuit import Circuit
 from ...acdc import Statistics, Current, Node
 from ...pivot import *
 from ...helpers import print_function_parameters
-from ..until import API_solve_transient_until, API_new_solve_transient_until
+from ..until import API_new_solve_transient_until
 
 
 
@@ -276,12 +276,12 @@ def API_new_solve_transient_until_steady_state(
                                           # steady state anlysis is done after 'window' timesteps;
                                           # if True, done after every timestep
             ) -> Tuple[NDArray,          # time
-                        Dict[Node,            # node
-                                List[float]],   # voltage over time
-                        Dict[str|Component, # component
-                                List[Current]],    # current over time
-                        TransientAnalysisStatus
-                        ]:
+                       Dict[Node,            # node
+                            NDArray],   # voltage over time
+                       Dict[Component, # component
+                            NDArray],    # current over time
+                       TransientAnalysisStatus
+                       ]:
 
     _detector: SteadyStateDetector
     _first_time: bool = True # flag for first time initialisation
