@@ -46,9 +46,9 @@ Because of these fundamentally different behaviours, multiple detector types are
 
 # Available Steady-State Detectors
 
-## DCSteadyStateDetector
+## Constant-signal detection
 
-The DC steady-state detector is intended for signals that should become constant.
+The constant signal steady-state detector is intended for signals that should become constant.
 
 It computes the standard deviation of every monitored signal over a recent time window:
 
@@ -79,7 +79,7 @@ Its major limitation is that any periodic signal has a non-zero standard deviati
 
 ---
 
-## MeanSteadyStateDetector
+## Mean-value detection
 
 Some circuits exhibit ripple or oscillations while their average value converges slowly.
 
@@ -116,11 +116,11 @@ A limitation is that the mean may converge long before the waveform itself has s
 
 ---
 
-## MeanEnvelopeSteadyStateDetector
+## Mean and amplitude detection
 
 Many oscillatory circuits converge in two stages. First, the average (DC) value settles, while the oscillation amplitude continues to change. Only later does the amplitude itself become constant.
 
-The MeanEnvelopeSteadyStateDetector therefore evaluates both the signal mean and the oscillation envelope.
+The mean and amplitude detection therefore evaluates both the signal mean and the oscillation envelope.
 
 ### Mean convergence
 
@@ -194,7 +194,7 @@ systems whose oscillation amplitude changes slowly during startup.
 
 ---
 
-## PeriodicDetector
+## Periodic detection
 
 Many circuits eventually become periodic.
 
@@ -225,9 +225,9 @@ It is therefore appropriate for:
 
 ---
 
-## SubSamplingPeriodicDetector
+## Subsampled periodic detection
 
-The SubSamplingPeriodicDetector extends the previous approach.
+The subsampling periodic detection extends the previous approach.
 
 Rather than assuming that the oscillation period aligns with the simulation timestep, it estimates the waveform at fractional sample positions using interpolation.
 
@@ -243,19 +243,8 @@ Although computationally more expensive, it is considerably more accurate for ma
 
 ### Why Simple Periodic Detection is Sometimes Insufficient
 
-Suppose the simulation timestep is
-
-$$
-\Delta t
-$$
-
-and the oscillation period is
-
-$$
-T.
-$$
-
-If
+Suppose the simulation timestep is $\Delta t$
+and the oscillation period is $T$, if
 
 $$
 \frac{T}{\Delta t}
