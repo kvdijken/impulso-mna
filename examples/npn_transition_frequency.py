@@ -42,7 +42,6 @@ results = API_solve_ac(circuit,freqs,show_output=True) # type: ignore
 
 freqs, node_voltages, _c = freq_pivot_and_select(results, # type: ignore
                                             voltage_nodes=['Q1_C'],
-                                            current_components=[Q1],
                                             to_return='MP')
 vout = node_voltages['Q1_C'][0]
 phase = node_voltages['Q1_C'][1]
