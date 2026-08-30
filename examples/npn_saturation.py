@@ -36,8 +36,12 @@ ax2 = ax.twinx()
 
 v3 = np.array(v[3])
 v4 = np.array(v[4])
-i = np.array(c[Q1]) # emitter-base-collector currents
-ic = -i[:,2] # # only collector current
+if False:
+    i = np.array(c[Q1]) # emitter-base-collector currents
+    ic = -i[:,2] # # only collector current
+else:
+    comp = Q1.current_component(2)
+    ic = -c[comp]
 
 ax.plot(t, v4, 'k', label='Vc')
 ax.plot(t, v3, 'k--', label='Vb')

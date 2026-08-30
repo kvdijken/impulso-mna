@@ -348,10 +348,11 @@ class Solver_ACDC():
         for comp in self._current_components:
             current = comp.current(self.ctx)
             if return_real:
-                if isinstance(current, tuple):
-                    current = tuple([c.real for c in current])
-                else:
-                    current = current.real
+#                if isinstance(current, tuple):
+#                    current = tuple([c.real for c in current])
+#                else:
+#                    current = current.real
+                current = current.real
             # TODO: Decide if we want to return currents by component id or by Component instance.
             # Several functions define a return type of only Component, not str
             currents[comp.id] = current # by id

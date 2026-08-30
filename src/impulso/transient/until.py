@@ -46,7 +46,7 @@ def API_new_solve_transient_until(circuit: Circuit,
         for k in idx.keys():
             if isinstance(k,Component):
                 if what == 'current':
-                    result[k] = vc[idx[k]] # TODO: This fails for BJT, which returns a tuple of currents.
+                    result[k] = vc[idx[k]]
             elif what == 'voltage':
                 # k is not a Component, so k must be a Node
                 result[k] = vc[idx[k]]

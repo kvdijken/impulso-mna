@@ -13,6 +13,18 @@
 - new example program phase_shift_oscillator_bjt,py which simulates a
   BJT phase shift oscillator and runs a transient analysis on it
   until steady state has been detected.
+- BJT and subtypes NPN and PNP do not return terminal currents as
+  a tuple anymore. This has been done to speed up steady state
+  detection. BJT terminal currents can be obtained by first querying
+  the BJT for its terminal current measuring component (which
+  is a zero-volt voltage source), and then querying the
+  current through that component. Note that all terminal
+  currents are still defined positive going inward the
+  device.
+- functions emitter_current(), base_current() and collector_current()
+  have been removed. Instead, query the BJT for its terminal
+  current measurement component and then query the current
+  for that component (see above).
 
 
 
