@@ -120,25 +120,13 @@ A limitation is that the mean may converge long before the waveform itself has s
 
 Many oscillatory circuits converge in two stages. First, the average (DC) value settles, while the oscillation amplitude continues to change. Only later does the amplitude itself become constant.
 
-The mean and amplitude detection therefore evaluates both the signal mean and the oscillation envelope.
+The mean and amplitude detection method therefore evaluates both the signal mean and the oscillation envelope.
 
 ### Mean convergence
 
 The detector first divides the analysis window into two equal halves.
 
-For each monitored signal it computes the mean of both halves,
-
-$$
-μ_{prev}
-$$
-
-and
-
-$$
-μ_{last}
-$$
-
-and evaluates their difference,
+For each monitored signal it computes the mean of both halves of the observation window $μ_{prev}$ and $μ_{last}$, and then evaluates their difference,
 
 $$
 Δμ=∣μ_{last}−μ_{prev}∣
@@ -162,7 +150,7 @@ $$
 E=max(x)−min(x)
 $$
 
-and evaluates the envelope change,
+and evaluates the envelope change, the envelope difference between the two half-windows
 
 $$
 ΔE=∣E_{last}−E_{prev}∣
@@ -178,19 +166,14 @@ An absolute tolerance is generally unnecessary because the envelope naturally sc
 
 ### Final decision
 
-A circuit is considered to have reached steady state only if both conditions are satisfied:
+For the mean and envelope detection method a circuit is considered to have reached steady state only if both conditions are satisfied:
 
-the mean has converged;
-the oscillation envelope has converged.
+- the mean has converged
+- the oscillation envelope has converged
 
 This prevents declaring steady state when the average value has stabilized but the oscillation amplitude is still growing or decaying.
 
-Typical applications include:
-
-oscillator startup,
-resonant circuits,
-filters exhibiting ringing,
-systems whose oscillation amplitude changes slowly during startup.
+Typical applications include oscillator startup, resonant circuits filters exhibiting ringing, systems whose oscillation amplitude changes slowly during startup.
 
 ---
 
@@ -214,7 +197,10 @@ $$
 
 match within the specified tolerances, the detector declares steady state.
 
+See [Period Estimation](#period-estimation) for methods the find the period $T$.
+
 This directly measures whether the waveform itself has stopped changing.
+
 
 It is therefore appropriate for:
 
@@ -283,7 +269,7 @@ $$
 x[n-N],
 $$
 
-where (N) is rounded to an integer number of samples, interpolation estimates
+where $N$ is rounded to an integer number of samples, interpolation estimates
 
 $$
 x(t-T)
@@ -299,6 +285,8 @@ As a result:
 * convergence becomes much smoother,
 * false steady-state failures are reduced,
 * accuracy improves without reducing the simulation timestep.
+
+See [Peak detection](#peak-detection) for more detailed information.
 
 ---
 
@@ -401,9 +389,9 @@ In general, only quantities whose convergence is meaningful for the intended ana
 
 ---
 
-# Period Estimation
+# <a name="period_estimation"></a>Period Estimation
 
-The PeriodicDetector and SubSamplingPeriodicDetector both require an estimate of the oscillation period.
+The periodic detection method and subsampled periodic detection methods both require an estimate of the oscillation period.
 
 Rather than requiring the user to specify this period, it is estimated automatically from the simulated signals.
 
@@ -414,26 +402,33 @@ The detector computes the autocorrelation of the signal.
 For a continuous signal,
 
 $$
-R(\tau)=\int x(t)x(t+\tau),dt
+R(\tau)=\int x(t)x(t+\tau)\mathrm{d}t
 $$
 
-and for sampled data,
+where (\tau) is the lag, or time shift, between the signal and the delayed (or advanced) copy with which it is being compared.
+
+For sampled data,
 
 $$
-R[k]
-====
-
-\sum_n x[n]x[n+k].
+R[k]=\sum_n x[n]x[n+k].
 $$
+
+Here, $k$ is the lag expressed as an integer number of samples. If the sampling interval is $\Delta t$, the corresponding time lag is
+
+$$
+\tau=k\Delta t.
+$$
+
+Thus, $\tau$ in the continuous formulation and $k$ in the sampled formulation represent the same concept: the amount by which one copy of the signal is shifted relative to the other.
 
 Autocorrelation measures the similarity between a signal and a delayed copy of itself.
 
 The largest peak always occurs at zero lag.
 
-For periodic signals, additional peaks occur at
+For periodic signals, additional peaks occur at lags corresponding to integer multiples of the period,
 
 $$
-T,;2T,;3T,\ldots
+T,2T,3T,\ldots
 $$
 
 because the waveform matches itself after each period.
@@ -442,29 +437,180 @@ To improve robustness, the mean value is typically removed before correlation so
 
 When several signals are monitored simultaneously, their autocorrelations may be combined to produce a single correlation curve, making the period estimate more robust than relying on a single waveform.
 
-## Peak Detection
+## <a name="peak_detection"></a>Peak Detection
 
-After computing the autocorrelation, peaks are detected.
+After computing the autocorrelation, peaks are detected. The first significant peak after zero lag corresponds to one oscillation period.
 
-The first significant peak after zero lag corresponds to one oscillation period.
-
-If the lag axis is
+For sampled data, the autocorrelation is available only at discrete lag positions. If the sampling interval is $\Delta t$, the autocorrelation is evaluated at
 
 $$
-k
+\tau_k=k\Delta t,
 $$
 
-samples,
+where $k$ is an integer sample lag.
 
-the estimated period becomes
+If the peak occurs at sample lag $k$, a simple period estimate is therefore
 
 $$
 T=k\Delta t.
 $$
 
-This estimate is then used to compare the most recent waveform with the previous period.
+This estimate is limited by the sampling interval. The actual maximum of the autocorrelation may lie between two sampled lag positions. In that case, restricting the estimate to an integer value of $k$ introduces a quantization error of up to approximately half a sample interval.
 
-For the SubSamplingPeriodicDetector, the estimated period need not correspond to an integer number of samples because interpolation allows comparison at fractional sample positions.
+### Subsampled Peak Detection
+
+The subsampling periodic detector improves the period estimate by locating the autocorrelation peak between the sampled lag positions.
+
+Suppose the largest autocorrelation peak is found at sample lag $k$. Rather than assuming that the true peak is exactly at $k$, the detector considers the three samples surrounding the peak:
+
+$$
+(k-1,R[k-1]),\qquad
+(k,R[k]),\qquad
+(k+1,R[k+1])
+$$
+
+A second-order polynomial is fitted through these three points. Writing the polynomial relative to the central sample as
+
+$$
+p(x)=ax^2+bx+c
+$$
+
+the three points correspond to
+
+$$
+p(-1)=R[k-1]
+$$
+
+$$
+p(0)=R[k]
+$$
+
+$$
+p(1)=R[k+1]
+$$
+
+From the middle point,
+
+$$
+c=R[k]
+$$
+
+Using the other two equations gives
+
+$$
+a-b=R[k-1]-R[k]
+$$
+
+and
+
+$$
+a+b=R[k+1]-R[k]
+$$
+
+Adding and subtracting these equations gives
+
+$$
+a=
+\frac{R[k-1]-2R[k]+R[k+1]}{2}
+$$
+
+and
+
+$$
+b=
+\frac{R[k+1]-R[k-1]}{2}
+$$
+
+The maximum of the fitted parabola occurs where its derivative is zero:
+
+$$
+p'(x)=2ax+b=0
+$$
+
+Consequently, the estimated position of the peak relative to sample $k$ is
+
+$$
+x_\mathrm{peak}
+=
+-\frac{b}{2a}
+$$
+
+Substituting the expressions for \(a\) and \(b\) gives
+
+$$
+x_\mathrm{peak}
+=
+\frac{R[k-1]-R[k+1]}
+{2\left(R[k-1]-2R[k]+R[k+1]\right)}
+$$
+
+The estimated peak location is therefore
+
+$$
+k_\mathrm{peak}=k+x_\mathrm{peak}.
+$$
+
+This value is no longer restricted to an integer number of samples. For example, a result of
+
+$$
+k_\mathrm{peak}=125.37
+$$
+
+means that the autocorrelation maximum is estimated to occur 125.37 samples after zero lag.
+
+The corresponding period estimate is
+
+$$
+T=k_\mathrm{peak}\Delta t.
+$$
+
+Thus, the detector obtains a **fractional-sample estimate of the period** without requiring a smaller simulation timestep.
+
+### Why Fractional-Sample Periods Matter
+
+Consider a signal whose actual period is
+
+$$
+T=125.37\Delta t.
+$$
+
+The autocorrelation can only be sampled at integer lags:
+
+$$
+125\Delta t,\quad126\Delta t,\ldots
+$$
+
+A simple peak detector must therefore choose either 125 or 126 samples as the period. The resulting error is significant compared with the precision available from the simulation itself.
+
+By fitting a parabola around the peak, the detector can estimate the peak at approximately 125.37 samples and therefore obtain a much more accurate period.
+
+This is particularly useful because the estimated period is subsequently used to compare successive periods of the waveform. An error in the period estimate causes corresponding points in successive periods to be compared at slightly different phases. Even when the underlying waveform is already perfectly periodic, this phase error can then appear as a false difference between periods.
+
+### From Fractional-Sample Period to Waveform Comparison
+
+The same principle is used when the estimated period is applied to the waveform itself.
+
+With an integer-sample period, corresponding points in successive periods can be selected directly from the sampled data. With a fractional-sample period, the desired comparison positions generally fall between samples.
+
+Interpolation is therefore used to estimate the signal value at these **fractional sample positions**.
+
+For example, if the estimated period is
+
+$$
+T=125.37\Delta t,
+$$
+
+then a sample at index $n$ in one period corresponds to a position approximately
+
+$$
+n-125.37
+$$
+
+samples earlier in the preceding period. That position does not generally coincide with an actual simulation sample. Interpolation provides an estimate of the signal value at that location.
+
+The comparison can consequently be made at the same phase of the waveform rather than at the nearest available sample.
+
+This distinction is important: **subsampling is used both to obtain a more accurate period estimate and to compare successive periods at fractional-sample positions.** The result is a more accurate measure of whether the waveform itself has become periodic.
 
 ---
 
