@@ -218,9 +218,9 @@ class BJT(CompoundComponent, BJTLike):
         self.cbe_cap = Capacitor(self.cbe, id=f"{self.id}_Cbe")
         circuit.add(self.cbe_cap, [self._b0,self._e0])
 
-        return False
-        # False: do not add this BJT itself
+        return False # False: do not add this BJT itself
 
+    # TODO: Can be removed
     def current(self, ctx: Context) -> Tuple[complex,complex,complex]:
         # All currents positive going out of the terminal
         # Returned as (Ie, Ib, Ic)
@@ -230,7 +230,30 @@ class BJT(CompoundComponent, BJTLike):
         return (ie, ib, ic)
 
     def stamp(self, ctx: Context):
+        # All stamping is done by the internal components, so we do not stamp anything here.
         pass
+
+    def returns_current(self) -> bool:
+        """
+        Whether this component can return a current when queried.
+        For a BJT, we can return the currents through the terminals.
+        Querying the current through the BJT itself is not meaningful, as it is a compound component.
+        Query cels.current_component(terminal) to get the current measuring component for a given terminal.
+        """
+        return False
+
+    def current_component(self, terminal: int) -> Component:
+        # Returns the current measuring component for the given terminal (0=emitter, 1=base, 2=collector)
+        # Remember that the current measuring components are zero volt voltage sources, which are connected
+        # outwards from the BJT terminals. Current is positive going out of the terminal.
+        if terminal == self.__emitter:
+            return self.v0e
+        elif terminal == self.__base:
+            return self.v0b
+        elif terminal == self.__collector:
+            return self.v0c
+        else:
+            raise ValueError(f"Invalid terminal {terminal}. Must be 0 (emitter), 1 (base) or 2 (collector).")
 
 
 class NPN(BJT):

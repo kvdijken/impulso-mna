@@ -146,6 +146,8 @@ class Component(CircuitItem):
 
     @abc.abstractmethod
     def current(self, ctx: Context) -> complex | Tuple[complex, ...]:
+        # Returns the current through the component (or tuple of currents for multi-terminal components).
+        # The current is retrieved from the solution vector x in the context, using the augmentation index of the component.
         pass
 
     def before_add(self,
@@ -167,5 +169,13 @@ class CompoundComponent(Component):
     """
     A component that contains other components (e.g. subcircuit).
     """
-    pass
+
+    def current_component(self, terminal: int) -> Component:
+        # Returns the current measuring component for the given terminal.
+        # The terminal is an integer index (0, 1, 2, ...) corresponding
+        # to the terminals of the compound component, same numbering
+        # as used for connecting them to nodes in the circuit.
+        raise NotImplementedError(
+            "CompoundComponent.current_component must be implemented by subclasses."
+        )
 

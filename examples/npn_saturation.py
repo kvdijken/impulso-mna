@@ -29,15 +29,15 @@ circuit.add(C1, [2,3])
 
 print(circuit)
 
-t, v, c,_ = API_solve_transient_fixed_time(circuit, t_stop=0.005, dt=0.000005, show_output=True)
+t, v, c, _ = API_solve_transient_fixed_time(circuit, t_stop=0.005, dt=0.000005, show_output=True)
 
 fig, ax = plt.subplots()
 ax2 = ax.twinx()
 
 v3 = np.array(v[3])
 v4 = np.array(v[4])
-ic = np.array(c[Q1]) # emitter-base-collector currents
-ic = -ic[:,2] # # only collector current
+i = np.array(c[Q1]) # emitter-base-collector currents
+ic = -i[:,2] # # only collector current
 
 ax.plot(t, v4, 'k', label='Vc')
 ax.plot(t, v3, 'k--', label='Vb')
