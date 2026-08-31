@@ -492,7 +492,7 @@ $$
 p(1)=R[k+1]
 $$
 
-From the middle point,
+From the middle point
 
 $$
 c=R[k]
