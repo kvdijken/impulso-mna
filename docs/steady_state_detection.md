@@ -184,7 +184,6 @@ Many circuits eventually become periodic.
 Instead of looking for constant signals, the periodic detector compares one complete period of the waveform with the previous period.
 
 If
-
 $$
 x(t)
 $$
@@ -231,12 +230,8 @@ Although computationally more expensive, it is considerably more accurate for ma
 
 Suppose the simulation timestep is $\Delta t$
 and the oscillation period is $T$, if
-
-$$
-\frac{T}{\Delta t}
-$$
-
-is not an integer, each successive period is sampled at slightly different phases.
+ $\frac{T}{\Delta t}$
+ is not an integer, each successive period is sampled at slightly different phases.
 
 Consequently, comparing samples directly introduces an artificial error.
 
@@ -276,7 +271,7 @@ $$
 x(t-T)
 $$
 
-at the exact desired time.
+at the exact desired time, where $T$ is the exact period.
 
 The comparison is therefore performed between corresponding waveform points rather than between neighbouring samples.
 
@@ -408,7 +403,7 @@ $$
 R(\tau)=\int x(t)x(t+\tau)\mathrm{d}t
 $$
 
-where (\tau) is the lag, or time shift, between the signal and the delayed (or advanced) copy with which it is being compared.
+where $\tau$ is the lag, or time shift, between the signal and the delayed (or advanced) copy with which it is being compared.
 
 For sampled data
 
@@ -419,7 +414,7 @@ $$
 Here, $k$ is the lag expressed as an integer number of samples. If the sampling interval is $\Delta t$, the corresponding time lag is
 
 $$
-\tau=k\Delta t.
+\tau=k\Delta t
 $$
 
 Thus, $\tau$ in the continuous formulation and $k$ in the sampled formulation represent the same concept: the amount by which one copy of the signal is shifted relative to the other.
@@ -458,8 +453,7 @@ $$
 T=k\Delta t
 $$
 
-This estimate is limited by the sampling interval. The actual maximum of the autocorrelation may lie between two sampled lag positions. In that case, restricting the estimate to an integer value of $k$ introduces a quantization error of up to approximately half a sample interval.
-
+This estimate is limited by the sampling interval. The actual maximum of the autocorrelation may lie between two sampled lag positions. In that case, restricting the estimate to an integer value of $k$ introduces a quantization error of up to approximately half a sample interval. That is improved by the subsampled peak detection method.
 ### Subsampled Peak Detection
 
 The subsampling periodic detector improves the period estimate by locating the autocorrelation peak between the sampled lag positions.
@@ -493,7 +487,7 @@ p(1)=R[k+1]
 $$
 
 From the middle point
-
+($x=0$)
 $$
 c=R[k]
 $$
@@ -580,7 +574,7 @@ $$
 The autocorrelation can only be sampled at integer lags:
 
 $$
-125\Delta t,\quad126\Delta t,\ldots
+125\Delta t,\quad126\Delta t,\quad\ldots
 $$
 
 A simple peak detector must therefore choose either 125 or 126 samples as the period. The resulting error is significant compared with the precision available from the simulation itself.
@@ -652,13 +646,13 @@ Each detector evaluates a different property of the monitored signals.
 
 For example,
 
-| Detector                        | Metric                                                    |
-| ------------------------------- | --------------------------------------------------------- |
-| DCSteadyStateDetector           | Standard deviation within the window                      |
-| MeanSteadyStateDetector         | Difference between consecutive window means               |
-| MeanEnvelopeSteadyStateDetector | Difference between consecutive envelope amplitudes        |
-| PeriodicDetector                | Maximum deviation between two successive periods          |
-| SubSamplingPeriodicDetector     | Maximum interpolated deviation between successive periods |
+| Detector                        | Metric                                                    | Measured against |
+| ------------------------------- | --------------------------------------------------------- |---------------|
+| DCSteadyStateDetector           | Standard deviation within the window                      | ABS_TOL       |
+| MeanSteadyStateDetector         | Difference between consecutive window means               | ABS_TOL + REL_TOL * RMS_2ND |
+| MeanEnvelopeSteadyStateDetector | Difference between consecutive means and <br> difference between consecutive envelope amplitudes        | mean: ABS_TOL + REL_TOL * RMS_2ND <br> env: REL_TOL * ENV_2ND |
+| PeriodicDetector                | Maximum deviation between two successive periods          | ABS_TOL + REL_TOL * RMS_2ND |
+| SubSamplingPeriodicDetector     | Maximum interpolated deviation between successive periods | ABS_TOL + REL_TOL * RMS_2ND |
 
 Although these metrics have different physical meanings, they all represent a measure of *how far the circuit is from steady state*.
 

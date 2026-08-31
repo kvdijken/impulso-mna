@@ -84,19 +84,15 @@ class PeriodicSteadyStateDetector(SteadyStateDetector):
 
     def steady_state(self, x: Signals, ctx: Context) -> SteadyStateAnalysisStatus:
         result: PeriodicSteadyStateAnalysisStatus = ctx.result # type: ignore
-        # Get the data to test for steady state
-#        tail = x[:,-self._window:]
-        tail = x
-
         # Try to determine the period of the signal
-        period, correlation = self._determine_period(tail) # period is in samples, not seconds
+        period, correlation = self._determine_period(x) # period is in samples, not seconds
 
         if (period > 0) and (period <= self._window // 2):
             # Compare the last period with the previous period
             # If the difference is below tolerance, we are in
             # steady state
-            last = tail[:,-period:]
-            prev = tail[:,-2*period:-period]
+            last = x[:,-period:]
+            prev = x[:,-2*period:-period]
             diff_abs = np.abs(last - prev)
             rms_last = np.sqrt(np.mean(last**2, axis=1, keepdims=True))
 
@@ -106,7 +102,6 @@ class PeriodicSteadyStateDetector(SteadyStateDetector):
             result.periods_checked = 2
             result.correlation = correlation
 
-#            result.rms_last = rms_last
             result.abs_diff = diff_abs
 
         return result

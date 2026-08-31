@@ -76,23 +76,19 @@ class SubsamplingDetector(SteadyStateDetector):
 
     def steady_state(self, x: Signals, ctx: Context) -> PeriodicSteadyStateAnalysisStatus:
         result: PeriodicSteadyStateAnalysisStatus = ctx.result # type: ignore
-        # Get the data to test for steady state
-#        tail = x[:,-self._window:]
-        tail = x
-
         # Try to determine the period of the signal
-        period, correlation = self._determine_period(tail) # period is in samples (can be fractional), not seconds
+        period, correlation = self._determine_period(x) # period is in samples (can be fractional), not seconds
 
         # Compare the last period with the previous period
         # If the difference is below tolerance, we are in
         # steady state
 
         # period is a subsampled period
-        t = np.arange(tail.shape[1]) # time axis, 1D
+        t = np.arange(x.shape[1]) # time axis, 1D
 
         # Create a function to calculate the signal in
         # the previous period at subsample times.
-        interp_fn = PchipInterpolator(t, tail, axis=1)
+        interp_fn = PchipInterpolator(t, x, axis=1)
 
         # Only compare the parts of the signal where both
         # signals are inside the original window, so no
@@ -104,7 +100,7 @@ class SubsamplingDetector(SteadyStateDetector):
         prev = interp_fn(t[valid] - period)
 
         # Last period within the valid range
-        last = tail[:,valid]
+        last = x[:,valid]
 
         # Check if the shifted previous period and the
         # last period (only in valid range) overlap
