@@ -11,8 +11,6 @@ from ..helpers import KeyboardPoller
 
 class Solver_Transient(Solver_ACDC):
 
-    all: Dict[Type[Component], List[Component]] = {} # sorted catalog of components by type
-
     def __init__(self,
                  circuit: Circuit,
                  dt: float):
@@ -26,15 +24,6 @@ class Solver_Transient(Solver_ACDC):
         ctx.dt = self.dt
         ctx.analysis_type = Analysis.TRANSIENT
         return ctx
-
-
-    def _node_administration(self):
-        # --- Separate components by their type ---
-        # TODO: test if this is still used.
-        self.all = defaultdict(list)
-        for comp in self.components:
-            self.all[type(comp)].append(comp)
-        super()._node_administration()
 
 
     def solve_initial_condition(self, *,

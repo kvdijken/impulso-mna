@@ -179,3 +179,5 @@ class CompoundComponent(Component):
             "CompoundComponent.current_component must be implemented by subclasses."
         )
 
+
+

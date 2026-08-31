@@ -8,7 +8,7 @@ from ..base import Analysis
 from .source import PowerSource
 from ..components.component import Context
 
-# TODO Create test for SINCS
+
 class SinusoidalCurrentSource(PowerSource):
     """
     Independent Sinusoidal current source.

@@ -246,10 +246,11 @@ The detector therefore measures interpolation error rather than actual waveform 
 
 This effect becomes increasingly severe for:
 
-* coarse timesteps,
-* high frequencies,
-* sharp waveform edges,
-* and nonlinear oscillations.
+* coarse timesteps
+* high frequencies
+* sharp waveform edges
+* ...
+
 
 ---
 
@@ -266,7 +267,7 @@ $$
 with
 
 $$
-x[n-N],
+x[n-N]
 $$
 
 where $N$ is rounded to an integer number of samples, interpolation estimates
@@ -281,10 +282,10 @@ The comparison is therefore performed between corresponding waveform points rath
 
 As a result:
 
-* timing error is eliminated,
-* convergence becomes much smoother,
-* false steady-state failures are reduced,
-* accuracy improves without reducing the simulation timestep.
+* timing error is eliminated
+* convergence becomes much smoother
+* false steady-state failures are reduced
+* accuracy improves without reducing the simulation timestep
 
 See [Peak detection](#peak-detection) for more detailed information.
 
@@ -338,15 +339,15 @@ The general acceptance criterion is
 $$
 |e|
 <
-\mathrm{abs_tol}
+\mathrm{abs\_tol}
 +
-\mathrm{rel_tol}\cdot S
+\mathrm{rel\_tol}\cdot S
 $$
 
 where
 
-* (e) is the measured error,
-* (S) is a representative signal magnitude.
+* $e$ is the measured error
+* $S$ is a representative signal magnitude
 
 Using only a relative tolerance causes difficulties near zero because even tiny numerical noise produces very large relative errors.
 
@@ -387,6 +388,8 @@ Signals that are often less useful include:
 
 In general, only quantities whose convergence is meaningful for the intended analysis should be included.
 
+In Impulso only capacitor voltages and inductor currents are monitored in steady state detection
+
 ---
 
 # <a name="period_estimation"></a>Period Estimation
@@ -399,7 +402,7 @@ Rather than requiring the user to specify this period, it is estimated automatic
 
 The detector computes the autocorrelation of the signal.
 
-For a continuous signal,
+For a continuous signal
 
 $$
 R(\tau)=\int x(t)x(t+\tau)\mathrm{d}t
@@ -407,10 +410,10 @@ $$
 
 where (\tau) is the lag, or time shift, between the signal and the delayed (or advanced) copy with which it is being compared.
 
-For sampled data,
+For sampled data
 
 $$
-R[k]=\sum_n x[n]x[n+k].
+R[k]=\sum_n x[n]x[n+k]
 $$
 
 Here, $k$ is the lag expressed as an integer number of samples. If the sampling interval is $\Delta t$, the corresponding time lag is
@@ -428,7 +431,7 @@ The largest peak always occurs at zero lag.
 For periodic signals, additional peaks occur at lags corresponding to integer multiples of the period,
 
 $$
-T,2T,3T,\ldots
+T,\;2T,\;3T,\;\ldots
 $$
 
 because the waveform matches itself after each period.
@@ -444,7 +447,7 @@ After computing the autocorrelation, peaks are detected. The first significant p
 For sampled data, the autocorrelation is available only at discrete lag positions. If the sampling interval is $\Delta t$, the autocorrelation is evaluated at
 
 $$
-\tau_k=k\Delta t,
+\tau_k=k\Delta t
 $$
 
 where $k$ is an integer sample lag.
@@ -452,7 +455,7 @@ where $k$ is an integer sample lag.
 If the peak occurs at sample lag $k$, a simple period estimate is therefore
 
 $$
-T=k\Delta t.
+T=k\Delta t
 $$
 
 This estimate is limited by the sampling interval. The actual maximum of the autocorrelation may lie between two sampled lag positions. In that case, restricting the estimate to an integer value of $k$ introduces a quantization error of up to approximately half a sample interval.
@@ -561,7 +564,7 @@ means that the autocorrelation maximum is estimated to occur 125.37 samples afte
 The corresponding period estimate is
 
 $$
-T=k_\mathrm{peak}\Delta t.
+T=k_\mathrm{peak}\Delta t
 $$
 
 Thus, the detector obtains a **fractional-sample estimate of the period** without requiring a smaller simulation timestep.
@@ -571,7 +574,7 @@ Thus, the detector obtains a **fractional-sample estimate of the period** withou
 Consider a signal whose actual period is
 
 $$
-T=125.37\Delta t.
+T=125.37\Delta t
 $$
 
 The autocorrelation can only be sampled at integer lags:
@@ -597,7 +600,7 @@ Interpolation is therefore used to estimate the signal value at these **fraction
 For example, if the estimated period is
 
 $$
-T=125.37\Delta t,
+T=125.37\Delta t
 $$
 
 then a sample at index $n$ in one period corresponds to a position approximately

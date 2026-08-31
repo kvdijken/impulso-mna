@@ -126,7 +126,7 @@ class SteadyStateAnalysisStatus(TransientAnalysisStatus):
         s += f"  Steady state reached: {self.steady}\n"
         s += f"  Simulation time: {Quantity(self.simulation_time,'s').render()}\n"
         s += f"  Signals checked: {self.signals}\n"
-        s += f"  Window size: {Quantity(self.window_time,units='s').render()} \\ {self.window} samples\n"
+        s += f"  Window size: {Quantity(self.window_time,units='s').render()} == {self.window} samples\n"
         if self.max_relative_error_component and False:
             s += f"  Signal with highest relative error: {self.voltage_current(self.max_relative_error_component)}\n"
             u = self._units(self.max_relative_error_component)

@@ -220,15 +220,6 @@ class BJT(CompoundComponent, BJTLike):
 
         return False # False: do not add this BJT itself
 
-    # TODO: Can be removed
-    def current(self, ctx: Context) -> Tuple[complex,complex,complex]:
-        # All currents positive going out of the terminal
-        # Returned as (Ie, Ib, Ic)
-        ie = self.v0e.current(ctx)
-        ib = self.v0b.current(ctx)
-        ic = self.v0c.current(ctx)
-        return (ie, ib, ic)
-
     def stamp(self, ctx: Context):
         # All stamping is done by the internal components, so we do not stamp anything here.
         pass
@@ -241,6 +232,11 @@ class BJT(CompoundComponent, BJTLike):
         Query cels.current_component(terminal) to get the current measuring component for a given terminal.
         """
         return False
+
+    def current(self, ctx: Context) -> complex | Tuple[complex, ...]:
+        raise NotImplementedError(
+            "BJT.current is not implemented. Use BJT.current_component(terminal) to get the current measuring component for a given terminal."
+        )
 
     def current_component(self, terminal: int) -> Component:
         # Returns the current measuring component for the given terminal (0=emitter, 1=base, 2=collector)
