@@ -1,6 +1,6 @@
-# Steady-State Detection
+# 1. Steady-State Detection
 
-## Introduction
+## 1.1. Introduction
 
 Many electronic circuits exhibit a transient response before reaching their final operating condition. A resistor network may immediately converge to a constant DC voltage, while a filter slowly charges its capacitors. Oscillators require time to build up their amplitude, switched-mode circuits need several switching cycles before becoming repetitive, and nonlinear circuits may take a considerable amount of time before settling.
 
@@ -24,7 +24,7 @@ The steady-state detection framework in Impulso was originally developed to supp
 
 ---
 
-# What is Steady State?
+## 1.2. What is Steady State?
 
 The definition of *steady state* depends on the circuit.
 
@@ -44,9 +44,9 @@ Because of these fundamentally different behaviours, multiple detector types are
 
 ---
 
-# Available Steady-State Detectors
+# 3. Steady-State Detection Strategies
 
-## Constant-signal detection
+## 3.1. Constant-signal detection
 
 The constant signal steady-state detector is intended for signals that should become constant.
 
@@ -79,7 +79,7 @@ Its major limitation is that any periodic signal has a non-zero standard deviati
 
 ---
 
-## Mean-value detection
+## 3.2. Mean-value detection
 
 Some circuits exhibit ripple or oscillations while their average value converges slowly.
 
@@ -116,13 +116,13 @@ A limitation is that the mean may converge long before the waveform itself has s
 
 ---
 
-## Mean and amplitude detection
+## 3.3. Mean and amplitude detection
 
 Many oscillatory circuits converge in two stages. First, the average (DC) value settles, while the oscillation amplitude continues to change. Only later does the amplitude itself become constant.
 
 The mean and amplitude detection method therefore evaluates both the signal mean and the oscillation envelope.
 
-### Mean convergence
+### 3.3.1. Mean convergence
 
 The detector first divides the analysis window into two equal halves.
 
@@ -142,7 +142,7 @@ where the RMS value is computed over the most recent half-window.
 
 Using both tolerances allows reliable detection for signals whose average value may be close to zero while remaining scalable to larger signal amplitudes.
 
-### Envelope convergence
+### 3.3.2. Envelope convergence
 
 The detector then computes the signal envelope over each half-window,
 
@@ -164,7 +164,7 @@ $$
 
 An absolute tolerance is generally unnecessary because the envelope naturally scales with the oscillation amplitude.
 
-### Final decision
+### 3.3.3. Final decision
 
 For the mean and envelope detection method a circuit is considered to have reached steady state only if both conditions are satisfied:
 
@@ -177,7 +177,7 @@ Typical applications include oscillator startup, resonant circuits filters exhib
 
 ---
 
-## Periodic detection
+## 3.4. Periodic detection
 
 Many circuits eventually become periodic.
 
@@ -196,10 +196,7 @@ $$
 
 match within the specified tolerances, the detector declares steady state.
 
-See [Period Estimation](#period-estimation) for methods the find the period $T$.
-
 This directly measures whether the waveform itself has stopped changing.
-
 
 It is therefore appropriate for:
 
@@ -208,9 +205,12 @@ It is therefore appropriate for:
 * PWM systems
 * periodic nonlinear circuits
 
+See [Period Estimation](#period_estimation) for methods to find the period $T$.
+
+
 ---
 
-## Subsampled periodic detection
+## 3.5. Subsampled periodic detection
 
 The subsampling periodic detection extends the previous approach.
 
@@ -226,7 +226,7 @@ Although computationally more expensive, it is considerably more accurate for ma
 
 ---
 
-### Why Simple Periodic Detection is Sometimes Insufficient
+### 3.5.1. Why Simple Periodic Detection is Sometimes Insufficient
 
 Suppose the simulation timestep is $\Delta t$
 and the oscillation period is $T$, if
@@ -249,7 +249,7 @@ This effect becomes increasingly severe for:
 
 ---
 
-### Why Subsampling Helps
+### 3.5.2. Why Subsampling Helps
 
 Subsampling solves this problem by reconstructing the previous waveform at arbitrary time positions.
 
@@ -282,11 +282,11 @@ As a result:
 * false steady-state failures are reduced
 * accuracy improves without reducing the simulation timestep
 
-See [Peak detection](#peak-detection) for more detailed information.
+See [Peak Detection](#peak_detection) for more detailed information.
 
 ---
 
-## Detector implementations in Impulso
+## 3.6. Detector implementations in Impulso
 
 Impulso provides the following implementations of these steady-state detection strategies:
 
@@ -301,7 +301,7 @@ Impulso provides the following implementations of these steady-state detection s
 
 ---
 
-# Choosing an Appropriate Window Size
+# 4. Choosing an Appropriate Window Size
 
 The choice of window size is one of the most important parameters in periodic steady-state detection.
 
@@ -325,7 +325,7 @@ Higher sampling rates generally produce more reliable period estimates because t
 
 ---
 
-# Absolute and Relative Tolerances
+# 5. Absolute and Relative Tolerances
 
 Most detectors compare a measured error against both an absolute and a relative tolerance.
 
@@ -361,7 +361,29 @@ Each metric is evaluated against the same tolerance philosophy.
 
 ---
 
-# Selecting Signals for Steady-State Detection
+# 6. Detector Metric
+
+Each detector evaluates a different property of the monitored signals.
+
+For example,
+
+| Detector                        | Metric                                                    | Measured against |
+| ------------------------------- | --------------------------------------------------------- |---------------|
+| Constant-signal           | Standard deviation within the window                      | ABS_TOL       |
+| Mean-value         | Difference between consecutive window means               | ABS_TOL + REL_TOL * RMS_2ND |
+| Mean and amplitude | Difference between consecutive means and <br> difference between consecutive envelope amplitudes        | mean: ABS_TOL + REL_TOL * RMS_2ND <br> env: REL_TOL * ENV_2ND |
+| Periodic                | Maximum deviation between two successive periods          | ABS_TOL + REL_TOL * RMS_2ND |
+| Subsampled periodic     | Maximum interpolated deviation between successive periods | ABS_TOL + REL_TOL * RMS_2ND |
+
+Here, RMS_2ND denotes the RMS value calculated over the most recent half of the analysis window. ENV_2ND denotes the envelope amplitude calculated over the same half-window. These quantities provide a scale relative to which the measured error is evaluated.
+
+Although these metrics have different physical meanings, they all represent a measure of *how far the circuit is from steady state*.
+
+The detector itself determines how this quantity is computed. The simulation framework simply compares the resulting metric against the specified tolerances.
+
+---
+
+# 7. Selecting Signals for Steady-State Detection
 
 Not every simulated quantity should necessarily participate in steady-state detection.
 
@@ -387,13 +409,13 @@ In Impulso only capacitor voltages and inductor currents are monitored in steady
 
 ---
 
-# <a name="period_estimation"></a>Period Estimation
+# <a name="period_estimation"></a>8. Period Estimation
 
 The periodic detection method and subsampled periodic detection methods both require an estimate of the oscillation period.
 
 Rather than requiring the user to specify this period, it is estimated automatically from the simulated signals.
 
-## Autocorrelation
+## 8.1. Autocorrelation
 
 The detector computes the autocorrelation of the signal.
 
@@ -435,7 +457,7 @@ To improve robustness, the mean value is typically removed before correlation so
 
 When several signals are monitored simultaneously, their autocorrelations may be combined to produce a single correlation curve, making the period estimate more robust than relying on a single waveform.
 
-## <a name="peak_detection"></a>Peak Detection
+## <a name="peak_detection"></a>8.2. Peak Detection
 
 After computing the autocorrelation, peaks are detected. The first significant peak after zero lag corresponds to one oscillation period.
 
@@ -454,7 +476,7 @@ T=k\Delta t
 $$
 
 This estimate is limited by the sampling interval. The actual maximum of the autocorrelation may lie between two sampled lag positions. In that case, restricting the estimate to an integer value of $k$ introduces a quantization error of up to approximately half a sample interval. That is improved by the subsampled peak detection method.
-### Subsampled Peak Detection
+### 8.2.1. Subsampled Peak Detection
 
 The subsampling periodic detector improves the period estimate by locating the autocorrelation peak between the sampled lag positions.
 
@@ -563,7 +585,7 @@ $$
 
 Thus, the detector obtains a **fractional-sample estimate of the period** without requiring a smaller simulation timestep.
 
-### Why Fractional-Sample Periods Matter
+### 8.2.2. Why Fractional-Sample Periods Matter
 
 Consider a signal whose actual period is
 
@@ -583,7 +605,7 @@ By fitting a parabola around the peak, the detector can estimate the peak at app
 
 This is particularly useful because the estimated period is subsequently used to compare successive periods of the waveform. An error in the period estimate causes corresponding points in successive periods to be compared at slightly different phases. Even when the underlying waveform is already perfectly periodic, this phase error can then appear as a false difference between periods.
 
-### From Fractional-Sample Period to Waveform Comparison
+### 8.2.3. From Fractional-Sample Period to Waveform Comparison
 
 The same principle is used when the estimated period is applied to the waveform itself.
 
@@ -611,7 +633,7 @@ This distinction is important: **subsampling is used both to obtain a more accur
 
 ---
 
-# Summary
+# 9. Summary
 
 Steady-state detection enables transient simulations to terminate automatically once the circuit has reached its final operating behaviour.
 
@@ -620,7 +642,7 @@ Different classes of circuits require different detection strategies. Constant s
 Accurate period estimation, appropriate window sizes, sensible signal selection, and a balanced use of absolute and relative tolerances are all essential for reliable operation across the wide variety of circuits supported by Impulso.
 
 
-# Interpreting Steady-State Analysis
+# 10. Interpreting Steady-State Analysis
 
 When a transient simulation terminates because steady state has been detected, Impulso reports a summary of the analysis. The purpose of this report is twofold:
 
@@ -640,25 +662,7 @@ A typical report contains information such as:
 * whether steady state was reached,
 * whether the simulation stopped too early or reached the maximum simulation time.
 
-## Detector Metric
-
-Each detector evaluates a different property of the monitored signals.
-
-For example,
-
-| Detector                        | Metric                                                    | Measured against |
-| ------------------------------- | --------------------------------------------------------- |---------------|
-| DCSteadyStateDetector           | Standard deviation within the window                      | ABS_TOL       |
-| MeanSteadyStateDetector         | Difference between consecutive window means               | ABS_TOL + REL_TOL * RMS_2ND |
-| MeanEnvelopeSteadyStateDetector | Difference between consecutive means and <br> difference between consecutive envelope amplitudes        | mean: ABS_TOL + REL_TOL * RMS_2ND <br> env: REL_TOL * ENV_2ND |
-| PeriodicDetector                | Maximum deviation between two successive periods          | ABS_TOL + REL_TOL * RMS_2ND |
-| SubSamplingPeriodicDetector     | Maximum interpolated deviation between successive periods | ABS_TOL + REL_TOL * RMS_2ND |
-
-Although these metrics have different physical meanings, they all represent a measure of *how far the circuit is from steady state*.
-
-The detector itself determines how this quantity is computed. The simulation framework simply compares the resulting metric against the specified tolerances.
-
-## Absolute and Relative Errors
+## 10.1. Absolute and Relative Errors
 
 For each monitored signal, the detector computes an error metric.
 
@@ -674,7 +678,7 @@ This allows meaningful comparison between signals whose amplitudes differ by sev
 
 For example, an absolute deviation of 1 mV may be insignificant for a 10 V waveform but unacceptable for a 5 mV sensor output.
 
-## Critical Signal
+## 10.2. Critical Signal
 
 Often only one signal prevents the simulation from reaching steady state.
 
@@ -691,9 +695,9 @@ Examples include:
 
 Knowing the critical signal greatly simplifies selecting larger simulation times, adjusting tolerances, or identifying unexpected circuit behaviour.
 
-## Period Information
+## 10.3. Period Information
 
-The PeriodicDetector and SubSamplingPeriodicDetector additionally report the detected oscillation period.
+The periodic detector and subsampling periodic detector additionally report the detected oscillation period.
 
 This serves several purposes.
 
@@ -710,7 +714,7 @@ Finally, an incorrect detected period is often an indication that one of the fol
 
 Period reporting therefore provides valuable diagnostic information even when steady state has not yet been reached.
 
-## Successful and Unsuccessful Detection
+## 10.4. Successful and Unsuccessful Detection
 
 A successful analysis indicates that every monitored signal satisfies the convergence criterion.
 
