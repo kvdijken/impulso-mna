@@ -162,6 +162,7 @@ class Inductor(Component):
         inductance: float,
         dot_at_node1: bool = True,
         initial_current: float | None = None, # initial current through the inductor
+                                              #
                                               # if None, don't care; let the IC solve
                                               # determine the inductor current. This
                                               # inductor will be treated as a regular
