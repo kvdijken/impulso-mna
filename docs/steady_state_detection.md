@@ -375,7 +375,7 @@ For example,
 | Periodic                | Maximum deviation between two successive periods          | ABS_TOL + REL_TOL * RMS_2ND |
 | Subsampled periodic     | Maximum interpolated deviation between successive periods | ABS_TOL + REL_TOL * RMS_2ND |
 
-Here, RMS_2ND denotes the RMS value calculated over the most recent half of the analysis window. ENV_2ND denotes the envelope amplitude calculated over the same half-window. These quantities provide a scale relative to which the measured error is evaluated.
+Here RMS_2ND denotes the RMS value calculated over the most recent half of the analysis window. ENV_2ND denotes the envelope amplitude calculated over the same half-window. These quantities provide a scale relative to which the measured error is evaluated.
 
 Although these metrics have different physical meanings, they all represent a measure of *how far the circuit is from steady state*.
 
