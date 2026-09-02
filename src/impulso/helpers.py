@@ -113,7 +113,7 @@ def set_axis_formatter(ax, *, axis="x", unit="s"):
         raise ValueError("Invalid axis. Use 'x' or 'y'.")
 
 
-def title(x: List[Tuple[str, float, str]]) -> str:
+def title(x: List[Tuple[str, Optional[float], str]]) -> str:
     '''
     Generate a title string from a list of
     tuples containing name, value, and unit.
