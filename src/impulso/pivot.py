@@ -362,14 +362,3 @@ def magify(data: Dict[K, List[_Any]] |
     return list(map(np.abs, data)) # type: ignore
 
 
-def title(x: List[Tuple[str, float, str]]) -> str:
-    '''
-    Generate a title string from a list of
-    tuples containing name, value, and unit.
-    '''
-    result = ''
-    for name, value, unit in x:
-        result += f'{name}={Quantity(value,unit).render(spacer="")}, '
-    return result[:-2]
-
-

@@ -6,6 +6,8 @@ import tty
 import termios
 import select
 
+from typing import List, Tuple
+
 from quantiphy import Quantity
 
 
@@ -109,3 +111,16 @@ def set_axis_formatter(ax, *, axis="x", unit="s"):
         ax.yaxis.set_major_formatter(axis_formatter)
     else:
         raise ValueError("Invalid axis. Use 'x' or 'y'.")
+
+
+def title(x: List[Tuple[str, float, str]]) -> str:
+    '''
+    Generate a title string from a list of
+    tuples containing name, value, and unit.
+    '''
+    result = ''
+    for name, value, unit in x:
+        result += f'{name}={Quantity(value,unit).render(spacer="")}, ' if value is not None else f'{name}=None, '
+    return result[:-2]
+
+
