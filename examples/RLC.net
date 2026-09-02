@@ -1,0 +1,8 @@
+* Z:\home\koen\Documents\projects\packages\impulso-mna-private\examples\RLC.asc
+C1 1 0 1µF
+R1 N001 1 50
+L1 N001 0 1mH
+.ic V(1)=1
+.tran 1m
+.backanno
+.end
