@@ -6,7 +6,7 @@ import tty
 import termios
 import select
 
-
+from quantiphy import Quantity
 
 
 
@@ -96,3 +96,16 @@ class KeyboardPoller:
             return sys.stdin.read(1)
 
         return None
+
+
+def set_axis_formatter(ax, *, axis="x", unit="s"):
+
+    def axis_formatter(x, pos):
+        return Quantity(x, unit).render(form="si")
+
+    if axis == "x":
+        ax.xaxis.set_major_formatter(axis_formatter)
+    elif axis == "y":
+        ax.yaxis.set_major_formatter(axis_formatter)
+    else:
+        raise ValueError("Invalid axis. Use 'x' or 'y'.")

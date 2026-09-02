@@ -25,6 +25,10 @@
   have been removed. Instead, query the BJT for its terminal
   current measurement component and then query the current
   for that component (see above).
+- new function in impulso.helpers named set_axis_formatter which
+  provides friendly human readable axis tickes for matplotlib plots.
+  See steady_state_test_RLC.py for use of this function.
+  
 
 
 
