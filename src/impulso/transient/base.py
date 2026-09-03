@@ -39,7 +39,10 @@ class TransientAnalysisStatus(Protocol):
 
 
 class ProgressReporter:
-    def __init__(self, ctx, total: float | None = None, delay: float = 0):
+    def __init__(self,
+                 ctx: Context,
+                 total: float | None = None,
+                 delay: float = 0):
         self.ctx = ctx
         self.total = total  # e.g. t_stop for transient, None for DC/AC/Transient until cond_fn
         self.delay = delay
@@ -70,15 +73,18 @@ class ProgressReporter:
             return
 
         # mode: time-based (transient) or iteration-based (DC/AC)
-        if self.total is not None and t is not None:
+        if t is not None:
             pct = 100.0 * t / self.total if self.total else 100.0
             sim_speed = t / elapsed_wall if elapsed_wall > 0 else 0.0
 
-            line1 = (
-                f"Simulation: {t:12.4e}s / "
-                f"{self.total:12.4e}s "
-                f"({int(pct)}%)"
-            )
+            if self.total is not None:
+                line1 = (
+                    f"Simulation: {t:12.4e}s / "
+                    f"{self.total:12.4e}s "
+                    f"({int(pct)}%)"
+                )
+            else:
+                line1 = f"Simulation: {t:12.4e}s / ???s (???%)"
 
             line2 = (
                 f"Speed: {sim_speed:.2e} sim_s/s"

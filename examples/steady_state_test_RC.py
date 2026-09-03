@@ -18,7 +18,7 @@ circuit.add(R, [1,0])
 
 print(circuit)
 
-t, v, i, result = API_new_solve_transient_until_steady_state(circuit,
+t, v, i, result = API_solve_transient_until_steady_state(circuit,
                                                              dt=1e-3,
                                                              detector_id=DC_STEADY_STATE,
                                                              show_output=True,

@@ -2,7 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from impulso import *
-from impulso.transient import API_new_solve_transient_until_steady_state, PERIODIC_STEADY_STATE, SUBSAMPLING_STEADY_STATE, MEAN_STEADY_STATE
+from impulso.transient import API_solve_transient_until_steady_state, PERIODIC_STEADY_STATE, SUBSAMPLING_STEADY_STATE, MEAN_STEADY_STATE
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -70,7 +70,7 @@ print(circuit)
 
 @profile
 def test():
-    t, v, i, _ = API_new_solve_transient_until_steady_state(circuit,
+    t, v, i, _ = API_solve_transient_until_steady_state(circuit,
                                                         detector_id=MEAN_STEADY_STATE,
                                                         dt=1e-8,
                                                         window_time=1e-5,

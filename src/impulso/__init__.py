@@ -30,5 +30,5 @@ from .sources.vcvs import VCVS
 from .components.wire import Wire
 #from .steady_state import CONSTANT_STEADY_STATE, DCSteadyState, SteadyStateWithPeriodics, PERIODIC_STEADY_STATE, AUTO_STEADY_STATE
 #from .steady_state_subsampling import SUBSAMPLING_STEADY_STATE, SubsamplingDetector
-from .transient import API_solve_transient_fixed_time, API_new_solve_transient_until_steady_state
+from .transient import API_solve_transient_fixed_time, API_solve_transient_until_steady_state
 

@@ -60,7 +60,7 @@ dt = 1e-6
 
 # Simulate
 if True:
-    t, v, i, result = API_new_solve_transient_until_steady_state(
+    t, v, i, result = API_solve_transient_until_steady_state(
                                                     circuit=circuit,
                                                     dt=dt,
                                                     window_time=5e-3,
@@ -70,7 +70,7 @@ if True:
                                                     show_output=True,
                                                     test_every_timestep=True)
 else:
-    t, v, i, result = API_new_solve_transient_until_steady_state(
+    t, v, i, result = API_solve_transient_until_steady_state(
                                                     circuit=circuit,
                                                     dt=1e-6,
                                                     window_time=1e-3,

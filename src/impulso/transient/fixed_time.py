@@ -20,7 +20,7 @@ from ..circuit import Circuit
 from ..acdc import Statistics, Current, Node
 from ..pivot import *
 from ..helpers import print_function_parameters
-from .until import API_new_solve_transient_until
+from .until import API_solve_transient_until
 
 
 
@@ -59,7 +59,9 @@ def API_solve_transient_fixed_time(circuit: Circuit,
         print(f"Starting transient solve until t={t_stop}s:")
         print("===========================================\n")
         print_function_parameters()
-    return API_new_solve_transient_until(circuit=circuit,
+    # Decorate the endoftime function with an estimated_end_time attribute for progress reporting
+    endoftime.estimated_end_time = t_stop
+    return API_solve_transient_until(circuit=circuit,
                                  dt=dt,
                                  save_state=save_state,
                                  cond_fn=endoftime,

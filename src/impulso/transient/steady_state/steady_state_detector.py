@@ -21,7 +21,7 @@ from ...circuit import Circuit
 from ...acdc import Statistics, Current, Node
 from ...pivot import *
 from ...helpers import print_function_parameters
-from ..until import API_new_solve_transient_until
+from ..until import API_solve_transient_until
 
 
 
@@ -258,7 +258,7 @@ class SteadyStateDetector(ABC):
 
 
 
-def API_new_solve_transient_until_steady_state(
+def API_solve_transient_until_steady_state(
         circuit: Circuit,
         dt: float,
         *,
@@ -397,7 +397,7 @@ def API_new_solve_transient_until_steady_state(
                                           after=after,
                                           until=until)
 
-    return API_new_solve_transient_until(circuit=circuit,
+    return API_solve_transient_until(circuit=circuit,
                                      dt=dt,
                                      save_state=save_state,
                                      cond_fn=steady_state,

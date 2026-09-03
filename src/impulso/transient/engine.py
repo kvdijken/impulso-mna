@@ -59,7 +59,7 @@ class Solver_Transient(Solver_ACDC):
 
     INITIAL_SIZE = 1000
 
-    def new_solve_until(self, *,
+    def solve_until(self, *,
                     cond_fn: Callable[[Context],TransientAnalysisStatus],
                     show_output: bool = False,
                     dt: float,
@@ -73,14 +73,6 @@ class Solver_Transient(Solver_ACDC):
                                   # first index: node/component index
                                   # second index: time index
                          TransientAnalysisStatus]:
-        # ctx.voltage_history and ctx.current_history need to be reritten
-        # These should be a single 2D NDarray 'hist' (same shape as
-        # the returned result voltages and currents), which should be resized
-        # when it is filled but transient analysis is not finished yet.
-        # Start with a large size, of about 1000 timesteps.
-        # Then double each time it is full. Use np.pad(hist, [0,2*steps])
-        # Extend the context variable to include an index
-        # to the last valid timestep in the voltage and current history.
         self._show_output = show_output
         with (
               Statistics(show=show_output,owner=stats) as _stats,
@@ -145,8 +137,9 @@ class Solver_Transient(Solver_ACDC):
                                 # so that we don't accidentally use cached values from the IC solve
                                 # during the transient solve
 
-            # TODO: solve end condition for progress report
-            with ProgressReporter(self.ctx, total=1) as progress:
+            # Check if the cond_fn has an estimated_end_time attribute, which can be used to show progress
+            estimated_end_time = getattr(cond_fn, 'estimated_end_time', None)
+            with ProgressReporter(self.ctx, total=estimated_end_time) as progress:
                 try:
                     stop = False
                     while not stop:

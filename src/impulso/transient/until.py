@@ -19,7 +19,7 @@ from ..pivot import *
 from ..helpers import print_function_parameters
 
 
-def API_new_solve_transient_until(circuit: Circuit,
+def API_solve_transient_until(circuit: Circuit,
                                   dt: float,
                                   cond_fn: Callable[[Context], TransientAnalysisStatus],
                                   save_state: bool = False,
@@ -53,12 +53,12 @@ def API_new_solve_transient_until(circuit: Circuit,
         return dict(result)
 
     if show_output:
-        print("Starting transient solve until user defined stop criterium")
-        print("==========================================================\n")
+        print("Starting transient solve until userdefined stop criterium")
+        print("=========================================================\n")
         print_function_parameters()
     solver = Solver_Transient(circuit, dt=dt)
     with Statistics(show=show_output,owner=stats) as _stats:
-        _t, _dict, _vc, result = solver.new_solve_until(cond_fn=cond_fn,
+        _t, _dict, _vc, result = solver.solve_until(cond_fn=cond_fn,
                                                     show_output=show_output,
                                                     dt=dt,
                                                     save_state=save_state,
