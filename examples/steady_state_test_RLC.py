@@ -15,11 +15,6 @@ _l = 1e-3
 _v = 1
 _i = None
 
-# TODO: compare with the analytical solution for the RLC circuit, which is known to be:
-# Vc(t) = V0 * exp(-R*t/(2*L)) *( cos(sqrt(1/(L*C) - (R/(2*L))**2
-
-# TODO: compare with the LTSpice simulation
-
 R = Resistor(resistance=_r, id='R')
 C = Capacitor(capacitance=_c, initial_voltage=_v, id='C')
 L = Inductor(inductance=_l, id='L', initial_current=_i)
