@@ -22,6 +22,8 @@ from ..helpers import print_function_parameters
 def API_solve_transient_until(circuit: Circuit,
                                   dt: float,
                                   cond_fn: Callable[[Context], TransientAnalysisStatus],
+                                        # If cond_fn exposes an 'estimated_end_time' (float) attribute,
+                                        # it will be used to show progress
                                   save_state: bool = False,
                                   show_output: bool = False,
                                   stats: Optional[Statistics] = None

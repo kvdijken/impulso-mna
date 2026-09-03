@@ -61,6 +61,8 @@ class Solver_Transient(Solver_ACDC):
 
     def solve_until(self, *,
                     cond_fn: Callable[[Context],TransientAnalysisStatus],
+                        # If cond_fn exposes an 'estimated_end_time' (float) attribute,
+                        # it will be used to show progress
                     show_output: bool = False,
                     dt: float,
                     save_state: bool = False,
