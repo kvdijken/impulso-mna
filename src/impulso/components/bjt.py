@@ -296,4 +296,3 @@ class PNP(BJT):
                          cbe=cbe,
                          Va=Va)
 
-

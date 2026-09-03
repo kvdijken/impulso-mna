@@ -52,13 +52,12 @@ class CircuitItem(abc.ABC):
         except:
             return self.__str__()
 
-    @abc.abstractmethod
     def __component_typename__(self) -> str:
         """
         Should return a short unambiguous name for the component type,
         e.g. "R" for resistor, "C" for capacitor, etc.
         """
-        pass
+        return self.__class__.__name__
 
     def init_state(self) -> None:
         """Initialize any internal state for transient analysis."""
