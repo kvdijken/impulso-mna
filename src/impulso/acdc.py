@@ -184,7 +184,6 @@ class Solver_ACDC():
         self.N, self.node_index = self._assign_node_indices()
         self.N = self._assign_augmented_slots(self.N)
 
-        # TODO: Better to separate its purpose from the printing.
         if (self.ctx.analysis_type != self._prev_analysis_type) and self.show_output():
             self._prev_analysis_type = self.ctx.analysis_type
             print(f"Node administration complete:")

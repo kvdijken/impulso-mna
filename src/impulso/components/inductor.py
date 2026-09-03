@@ -84,7 +84,6 @@ class InductorGroup(StampingHelper):
     def returns_current(self) -> bool:
         return False
 
-    # TODO test
     def init_state(self):
         for ind in self._inductors.keys():
             ind.previous_current = ind.initial_current
@@ -222,7 +221,6 @@ class Inductor(Component, EnergyStorageComponent):
         return False
 
     def augments(self, ctx: Context) -> bool:
-        # TODO: check
         if ctx.analysis_type != Analysis.IC:
             return True
         else:

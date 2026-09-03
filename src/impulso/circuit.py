@@ -114,7 +114,6 @@ class Circuit:
             if len(nodes) < 2:
                 raise ValueError(f"Component {comp.id} must be connected to at least 2 nodes, got {len(nodes)}")
 
-            # TODO: create test for wrong type of node
             for node in nodes:
                 if not type(node) in {str, int}:
                     raise ValueError(f"Component {comp.id} must be connected to node(s) of type int or str, got {type(node)}")
