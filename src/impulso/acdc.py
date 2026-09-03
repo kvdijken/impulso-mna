@@ -252,7 +252,7 @@ class Solver_ACDC():
             for comp in self.components:
                 if comp.stamps():
                     self._stamping_components.append(comp)
-            for comp in list(self.components) + list(self.circuit.component_not_added.values()):
+            for comp in list(self.components) + self.circuit.component_not_added:
                 if comp.returns_current():
                     self._current_components.append(comp)
 
