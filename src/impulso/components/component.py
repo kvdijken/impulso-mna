@@ -167,8 +167,8 @@ class Component(CircuitItem):
 
         Returns:
             should_add_component: whether the component itself should be added to the circuit
-            (e.g. for a BJT, we do NOT add the BJT component itself, but its internal resistors,
-            diodes and capacitors).
+            E.g. for a BJT, we do NOT add the BJT component itself, but its internal resistors,
+            diodes and capacitors. These are added instead by the BJT itself.
         """
         return True
 

@@ -138,13 +138,11 @@ class Solver_ACDC():
         If a node is the ground node, return None for its index since it does not have a corresponding row/column in the MNA matrix.
         '''
         if isinstance(item, Component):
-            nodes = self._get_nodes(item)
-            if nodes is None:
-                return ()
-            else:
-                return tuple([self.node_index.get(n, None) for n in nodes])
-        else:
-            return tuple([self.node_index.get(n, None) for n in item])
+            item = self._get_nodes(item)
+        # Now we know that item is a tuple of nodes
+        if item is None:
+            return ()
+        return tuple([self.node_index.get(n, None) for n in item])
 
 
     def _reset_cache(self):
@@ -347,10 +345,6 @@ class Solver_ACDC():
         for comp in self._current_components:
             current = comp.current(self.ctx)
             if return_real:
-#                if isinstance(current, tuple):
-#                    current = tuple([c.real for c in current])
-#                else:
-#                    current = current.real
                 current = current.real
             # TODO: Decide if we want to return currents by component id or by Component instance.
             # Several functions define a return type of only Component, not str

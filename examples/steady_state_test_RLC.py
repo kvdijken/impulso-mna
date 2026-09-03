@@ -9,11 +9,12 @@ from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
 
-_r = 1
-_c = 1e-6
-_l = 1e-3
-_v = 1
-_i = None
+_r = 1 # Value for R
+_c = 1e-6 # Value for C
+_l = 1e-3 # Value for L
+_v = 1 # Initial voltage for C
+_i = 0 # Initial current for L, if None, it will be calculated from the initial voltage of C and the value of R.
+
 
 R = Resistor(resistance=_r, id='R')
 C = Capacitor(capacitance=_c, initial_voltage=_v, id='C')
@@ -60,11 +61,10 @@ print("\n" + str(transient_result))
 fig, ax = plt.subplots()
 
 # Plot of analytical solution
-t_ = np.linspace(0, t[-1], 1000)
+t_ = np.linspace(0, t[-1], t.shape[0])
 alpha = _r/(2*_l)
 omega_0 = 1 / sqrt(_l * _c)
 omega_d = sqrt(omega_0**2 - alpha**2)
-# v_ = _v * np.exp(-alpha*t_) * (np.cos(omega_d * t_) + alpha / omega_d * np.sin(omega_d * t_))
 i0 = i[L][0] # initial current through the inductor, get it from the solution
 v_ = np.exp(-alpha*t_) * (_v * np.cos(omega_d * t_) + (-i0/_c+alpha*_v) / omega_d * np.sin(omega_d * t_))
 

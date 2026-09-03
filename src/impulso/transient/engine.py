@@ -34,8 +34,6 @@ class Solver_Transient(Solver_ACDC):
         self._stats = stats
         self.ctx = self._create_context(freq=0)
         self.ctx.analysis_type = Analysis.IC
-        ic_voltages = {}
-        ic_currents = {}
 
         if show_output:
             print("\nSolving for initial conditions:")
@@ -43,9 +41,7 @@ class Solver_Transient(Solver_ACDC):
         for comp in self.components:
             comp.init_state()
         self.ctx.t = 0
-        ic_voltages, ic_currents = self._solve_mna(return_real=True)
-
-        return ic_voltages, ic_currents
+        return self._solve_mna(return_real=True)
 
 
     def solve_single_timestep(self, stats: Optional[Statistics] = None) -> SingleTimestepSolution:
@@ -107,9 +103,8 @@ class Solver_Transient(Solver_ACDC):
                 idx_[n] = idx
                 idx += 1
             # components
-#            for c in self.components: # TODO: no, all current returning components, not just all components
             for c in self._current_components:
-                idx_[c] = idx # TODO: This fails for BJT, which returns a tuple of currents.
+                idx_[c] = idx
                 idx += 1
 
             # voltage / current
