@@ -1,10 +1,10 @@
 from __future__ import annotations
-from typing import List, Optional, Type, TYPE_CHECKING
+from typing import List, Optional, Type, TYPE_CHECKING, Tuple
 import numpy as np
 
 from quantiphy import Quantity
 
-from .component import Component, CircuitItem, Context
+from .component import Component, CircuitItem, Context, EnergyStorageComponent
 from ..base import Analysis
 from ..helperregistry import registry, StampingHelper, Factory
 
@@ -155,7 +155,7 @@ class InductorGroup(StampingHelper):
 
 
 
-class Inductor(Component):
+class Inductor(Component, EnergyStorageComponent):
 
     def __init__(
         self,
@@ -190,6 +190,12 @@ class Inductor(Component):
 
     def __value__(self) -> str | None:
         return Quantity(self.inductance,"H").render(form="si",spacer="")
+
+    def __initial__(self) -> Tuple[float, str] | None:
+        if self.initial_current is None:
+            return None
+        else:
+            return (self.initial_current, "A")
 
     def _has_initial_condition(self) -> bool:
         return self.initial_current is not None

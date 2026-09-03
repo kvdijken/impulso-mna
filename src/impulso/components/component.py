@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import List, Protocol, Tuple, Optional, Callable, TYPE_CHECKING, Any
+from typing import List, Protocol, Tuple, Optional, Callable, TYPE_CHECKING, Any, runtime_checkable
 import uuid
 import abc
 
@@ -52,8 +52,13 @@ class CircuitItem(abc.ABC):
         except:
             return self.__str__()
 
+    @abc.abstractmethod
     def __component_typename__(self) -> str:
-        return self.__class__.__name__
+        """
+        Should return a short unambiguous name for the component type,
+        e.g. "R" for resistor, "C" for capacitor, etc.
+        """
+        pass
 
     def init_state(self) -> None:
         """Initialize any internal state for transient analysis."""
@@ -115,16 +120,20 @@ class Component(CircuitItem):
     Base class for all circuit components.
     """
 
-    # TODO Extend for initial conditions
     def __repr__(self) -> str:
-        value = self.__value__()
+        _value = self.__value__()
         _type_name = self.__component_typename__()
-        if value is None:
-            return _type_name
+        if _value is None:
+            result = _type_name
         else:
-            if not isinstance(value,str):
-                value = str(value)
-            return _type_name + "=" + value
+            if not isinstance(_value,str):
+                _value = str(_value)
+            result = _type_name + "=" + _value
+            if isinstance(self, EnergyStorageComponent):
+                _initial = self.__initial__()
+                if _initial is not None:
+                    result += f" (initial={_initial[0]}{_initial[1]})"
+        return result
 
     @abc.abstractmethod
     def __value__(self) -> str | None:
@@ -181,3 +190,27 @@ class CompoundComponent(Component):
 
 
 
+@runtime_checkable
+class EnergyStorageComponent(Protocol):
+    """
+    Base class for energy storage components (capacitors and inductors).
+    """
+
+    def __initial__(self) -> Tuple[float, str] | None:
+        """
+        Returns the initial energy stored in the component
+        - initial voltage for capacitors
+        - initial current for inductors
+
+        Returns None if no initial condition is specified.
+        Returns a tuple of (value, unit) if an initial condition is specified.
+        """
+        ...
+
+    def __initial_energy__(self) -> float | None:
+        """
+        Returns the initial energy stored in the component
+        Returns None if no initial condition is specified.
+        Unit is Joule
+        """
+        ...

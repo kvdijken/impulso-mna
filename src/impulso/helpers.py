@@ -6,7 +6,7 @@ import tty
 import termios
 import select
 
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 
 from quantiphy import Quantity
 

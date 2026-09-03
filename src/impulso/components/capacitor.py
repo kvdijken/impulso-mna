@@ -43,11 +43,11 @@ from typing import Optional, Tuple
 import numpy as np
 from quantiphy import Quantity
 
-from .component import Component, Context, Stamper, HasAdmittance
+from .component import Component, Context, Stamper, HasAdmittance, EnergyStorageComponent
 from ..base import Analysis
 
 
-class Capacitor(Component, Stamper, HasAdmittance):
+class Capacitor(Component, Stamper, HasAdmittance, EnergyStorageComponent):
 
     initial_voltage: Optional[float]
     previous_voltage: Optional[float]
@@ -87,6 +87,12 @@ class Capacitor(Component, Stamper, HasAdmittance):
 
     def __value__(self) -> str | None:
         return Quantity(self.capacitance,"F").render(form="si",spacer="")
+
+    def __initial__(self) -> Tuple[float, str] | None:
+        if self.initial_voltage is None:
+            return None
+        else:
+            return (self.initial_voltage, "V")
 
     def admittance(self, s: Optional[complex] = None) -> complex:
         if s is None:
