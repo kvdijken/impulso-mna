@@ -9,7 +9,7 @@ from typing import Callable, Dict, List
 
 from numpy.typing import NDArray
 
-from .base import TransientAnalysisStatus
+from .base import TransientAnalysisStatus, Stop
 from .engine import Solver_Transient
 from ..circuit import Circuit
 from ..components.component import Context, Component
@@ -21,7 +21,7 @@ from ..helpers import print_function_parameters
 
 def API_solve_transient_until(circuit: Circuit,
                                   dt: float,
-                                  cond_fn: Callable[[Context], TransientAnalysisStatus],
+                                  stop_condition: Stop,
                                         # If cond_fn exposes an 'estimated_end_time' (float) attribute,
                                         # it will be used to show progress
                                   save_state: bool = False,
@@ -60,7 +60,7 @@ def API_solve_transient_until(circuit: Circuit,
         print_function_parameters()
     solver = Solver_Transient(circuit, dt=dt)
     with Statistics(show=show_output,owner=stats) as _stats:
-        _t, _dict, _vc, result = solver.solve_until(cond_fn=cond_fn,
+        _t, _dict, _vc, result = solver.solve_until(stop_condition=stop_condition,
                                                     show_output=show_output,
                                                     dt=dt,
                                                     save_state=save_state,

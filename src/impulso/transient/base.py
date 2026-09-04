@@ -38,6 +38,12 @@ class TransientAnalysisStatus(Protocol):
 
 
 
+class Stop(Protocol):
+
+    def __call__(self, ctx: Context) -> TransientAnalysisStatus:
+        ...
+
+
 class ProgressReporter:
     def __init__(self,
                  ctx: Context,

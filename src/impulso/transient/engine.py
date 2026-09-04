@@ -1,6 +1,6 @@
 from typing import Callable, Dict, List, Type
 
-from .base import TransientAnalysisStatus, ProgressReporter, SingleTimestepSolution
+from .base import TransientAnalysisStatus, ProgressReporter, SingleTimestepSolution, Stop
 from ..base import Analysis
 from ..circuit import Circuit
 from ..components.component import Context, Component
@@ -56,8 +56,8 @@ class Solver_Transient(Solver_ACDC):
     INITIAL_SIZE = 1000
 
     def solve_until(self, *,
-                    cond_fn: Callable[[Context],TransientAnalysisStatus],
-                        # If cond_fn exposes an 'estimated_end_time' (float) attribute,
+                    stop_condition: Stop,
+                        # If stop_condition exposes an 'estimated_end_time' (float) attribute,
                         # it will be used to show progress
                     show_output: bool = False,
                     dt: float,
@@ -78,7 +78,7 @@ class Solver_Transient(Solver_ACDC):
         self.ctx = self._create_context(freq=0)
 
         # Check if the cond_fn has an estimated_end_time attribute, which can be used to show progress
-        estimated_end_time = getattr(cond_fn, 'estimated_end_time', None)
+        estimated_end_time = getattr(stop_condition, 'estimated_end_time', None)
         with (
               Statistics(show=show_output,owner=stats) as _stats,
               KeyboardPoller() as kb,
@@ -174,7 +174,7 @@ class Solver_Transient(Solver_ACDC):
                         progress.update(self.ctx.t)
                     for comp in self.components:
                         comp.update_state(self.ctx)
-                    transient_result = cond_fn(self.ctx)
+                    transient_result = stop_condition(self.ctx)
                     stop = transient_result.should_stop()
                 if save_state:
                     # Save the current solution for the next transient simulation

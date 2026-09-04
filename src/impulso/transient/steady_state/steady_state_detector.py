@@ -400,7 +400,7 @@ def API_solve_transient_until_steady_state(
     return API_solve_transient_until(circuit=circuit,
                                      dt=dt,
                                      save_state=save_state,
-                                     cond_fn=steady_state,
+                                     stop_condition=steady_state,
                                      show_output=show_output,
                                      stats=stats)
 
