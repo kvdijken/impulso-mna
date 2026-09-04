@@ -2,6 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from impulso import Circuit, Resistor, Capacitor, DiracDeltaVoltageSource
+from impulso.helpers import set_plot_axes
 from impulso.transient import *
 
 
@@ -23,11 +24,11 @@ circuit.add(C1,[2, 0])
 print(circuit)
 
 time, voltages, currents, _ = API_solve_transient_fixed_time(circuit, t_stop=2, dt=dt, show_output=True)
+
+set_plot_axes()
 plt.plot(time, np.real(voltages[2]),'k')
 plt.suptitle('Voltage across capacitor')
 plt.title(f'R={r1} Ohms, C={c1} F, Voltage pulse = {area}V Dirac Delta pulse')
-plt.xlabel('Time (s)')
-plt.ylabel('Voltage (V)')
 plt.grid()
 plt.show()
 
