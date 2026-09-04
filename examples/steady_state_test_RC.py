@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 
 from impulso import *
 from impulso.transient import *
+from impulso.helpers import title, set_plot_axes
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -27,11 +28,10 @@ t, v, i, result = API_solve_transient_until_steady_state(circuit,
 
 print("\n"+str(result))
 
-plt.plot(t,v[1],'k')
+fig, ax = set_plot_axes(y_label=f'$V_c$')
+ax.plot(t, v[1], 'k')
 title = title([('R', _r, 'Ω'), ('C', _c, 'F'), ('capacitor initial voltage', _v, 'V')])
 plt.suptitle(title)
 plt.title('Transient simulation until steady state detected')
-plt.xlabel('Time (s)')
-plt.ylabel(f'$V_c$ (V)')
 plt.grid()
 plt.show()

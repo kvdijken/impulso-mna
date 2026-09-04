@@ -8,6 +8,7 @@ import select
 
 from typing import List, Tuple, Optional
 
+import matplotlib.pyplot as plt
 from quantiphy import Quantity
 
 
@@ -111,6 +112,15 @@ def set_axis_formatter(ax, *, axis="x", unit="s"):
         ax.yaxis.set_major_formatter(axis_formatter)
     else:
         raise ValueError("Invalid axis. Use 'x' or 'y'.")
+
+
+def set_plot_axes(x_label="Time", x_unit="s", y_label="Voltage", y_unit="V"):
+    fig, ax = plt.subplots()
+    plt.xlabel(x_label)
+    plt.ylabel(y_label)
+    set_axis_formatter(ax, axis="x", unit=x_unit)
+    set_axis_formatter(ax, axis="y", unit=y_unit)
+    return fig, ax
 
 
 def title(x: List[Tuple[str, Optional[float], str]]) -> str:

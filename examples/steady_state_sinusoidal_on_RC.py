@@ -3,6 +3,7 @@ import numpy as np
 
 from impulso import *
 from impulso.transient import *
+from impulso.helpers import title, set_plot_axes
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -40,12 +41,12 @@ def do_it():
 t, v, i,transient_result = do_it()
 print(str(transient_result))
 
+set_plot_axes(y_label=f'$V_C$')
+
 plt.plot(t,v[1],'r',label='in')
 plt.plot(t,v[2],'k',label='out')
 plt.suptitle(title([('R', _r1, 'Ω'), ('C', _c, 'F'), ('V', _v, 'V'), ('frequency', _f, 'Hz')]))
 plt.title('Transient simulation until steady state detected')
-plt.xlabel('Time (s)')
-plt.ylabel(f'$V_C$ (V)')
 plt.grid()
 plt.legend()
 plt.show()

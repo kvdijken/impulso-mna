@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from impulso import *
+from impulso.helpers import set_plot_axes, title
 from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
@@ -43,6 +44,8 @@ t, v, i, transient_result = API_solve_transient_until_steady_state(circuit,
                                                                 rel_tol=rel_tol)
 
 print("\n"+str(transient_result))
+
+fig, ax = set_plot_axes(y_label=f'$V_C$')
 
 plt.plot(t,v[1],'r',label='in')
 plt.plot(t,v[2],'k',label='out')

@@ -28,7 +28,9 @@
 - new function in impulso.helpers named set_axis_formatter which
   provides friendly human readable axis tickes for matplotlib plots.
   See steady_state_test_RLC.py for use of this function.
-  
+- new convenience function set_plot_axes() in impulso.helpers which sets x and y
+  labels and pretty x and y ticks for matplotlib plots.
+
 
 
 

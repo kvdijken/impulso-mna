@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 from quantiphy import Quantity
 
 from impulso import *
-from impulso.helpers import set_axis_formatter, title
+from impulso.helpers import set_plot_axes, set_axis_formatter, title
 from impulso.transient import *
 
 plt.rcParams['axes.xmargin'] = 0
@@ -58,8 +58,6 @@ t, v, i, transient_result = API_solve_transient_until_steady_state(circuit,
 
 print("\n" + str(transient_result))
 
-fig, ax = plt.subplots()
-
 # Plot of analytical solution
 t_ = np.linspace(0, t[-1], t.shape[0])
 alpha = _r/(2*_l)
@@ -68,17 +66,15 @@ omega_d = sqrt(omega_0**2 - alpha**2)
 i0 = i[L][0] # initial current through the inductor, get it from the solution
 v_ = np.exp(-alpha*t_) * (_v * np.cos(omega_d * t_) + (-i0/_c+alpha*_v) / omega_d * np.sin(omega_d * t_))
 
+set_plot_axes(y_label=f'$V_C$')
+
 plt.plot(t_,v_,'r--',label='Analytical solution')
 
 # Plot of simulation results
 plt.plot(t,v[1],'k-.',label='Simulation')
 
-set_axis_formatter(ax)
-set_axis_formatter(ax, axis="y", unit="V")
 plt.suptitle(title([('R', _r, 'Ω'), ('C', _c, 'F'), ('L', _l, 'H'), ('capacitor initial voltage', _v, 'V'), ('inductor initial current', _i, 'A')]))
 plt.title('Transient simulation until steady state detected')
 plt.legend()
-plt.xlabel('Time')
-plt.ylabel(f'$V_c$')
 plt.grid()
 plt.show()
