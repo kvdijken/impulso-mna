@@ -9,6 +9,7 @@ plt.rcParams['axes.xmargin'] = 0
 
 from impulso import API_dc_sweep, DCVoltageSource, Diode, Circuit
 from impulso.pivot import i_pivot, magify
+from impulso.helpers import set_plot_axes
 
 
 # Create a simple circuit with a voltage source and a diode
@@ -29,12 +30,10 @@ id_ = magify(i_pivot(currents)['D1']) # type: ignore
 iv1_ = magify(i_pivot(currents)['V1']) # type: ignore
 
 # Plot the I-V curve
-plt.figure()
+fig, ax = set_plot_axes(x_label='Voltage', y_label='Current', x_unit='V', y_unit='A')
 plt.plot(v1_, id_,'k', label='Diode Current') # type: ignore
 plt.plot(v1_, iv1_,'r--', label='Voltage Source Current') # type: ignore
 plt.title('Diode I-V Curve')
-plt.xlabel('Voltage (V)')
-plt.ylabel('Current (A)')
 plt.grid()
 plt.legend()
 plt.show()

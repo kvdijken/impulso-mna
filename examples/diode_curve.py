@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from impulso import *
+from impulso.helpers import set_plot_axes
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -22,9 +23,9 @@ v, i = API_dc_sweep(circuit, V1, v_, show_output=True)
 vd_ = magify(v_pivot(v)[2])
 id_ = magify(i_pivot(i)[D1])
 
+set_plot_axes(x_label='Vd', x_unit='V', y_label='Id', y_unit='A')
+
 plt.plot(np.abs(vd_),np.abs(id_),'k') # type: ignore
-plt.xlabel('Vd (V)')
-plt.ylabel('Id (A)')
 plt.title('Diode I-V Curve')
 plt.grid()
 plt.show()
