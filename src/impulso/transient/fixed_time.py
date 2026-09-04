@@ -15,7 +15,7 @@ from quantiphy import Quantity
 from ..components.component import Context, Component
 from ..components.capacitor import Capacitor
 from ..components.inductor import Inductor
-from .base import TransientAnalysisStatus
+from .base import TransientAnalysisStatus, Stop
 from ..circuit import Circuit
 from ..acdc import Statistics, Current, Node
 from ..pivot import *
@@ -38,6 +38,20 @@ class FixedTimeAnalysisStatus(TransientAnalysisStatus):
         return self._is_at_endoftime
 
 
+
+class FixedTimeStopCondition(Stop):
+    '''
+    Stop condition for a transient simulation of a fixed
+    time period
+    '''
+    def __init__(self, t_stop: float):
+        self.estimated_end_time = t_stop
+
+    def __call__(self, ctx: Context) -> FixedTimeAnalysisStatus:
+        return FixedTimeAnalysisStatus(ctx.t + ctx.dt > self.estimated_end_time)
+
+
+
 def API_solve_transient_fixed_time(circuit: Circuit,
                     t_stop: float,
                     dt: float,
@@ -52,19 +66,15 @@ def API_solve_transient_fixed_time(circuit: Circuit,
                                TransientAnalysisStatus
                                ]:
 
-    def endoftime(ctx: Context) -> TransientAnalysisStatus:
-        return FixedTimeAnalysisStatus(ctx.t + dt > t_stop)
-
     if show_output:
-        print(f"Starting transient solve until t={t_stop}s:")
-        print("===========================================\n")
+        str = f"Starting transient solve until t={Quantity(t_stop,'s').render(form="si",spacer="")}:"
+        print(str)
+        print("=" * len(str) + "\n")
         print_function_parameters()
-    # Decorate the endoftime function with an estimated_end_time attribute for progress reporting
-    endoftime.estimated_end_time = t_stop
     return API_solve_transient_until(circuit=circuit,
                                  dt=dt,
                                  save_state=save_state,
-                                 cond_fn=endoftime,
+                                 stop_condition=FixedTimeStopCondition(t_stop),
                                  show_output=show_output,
                                  stats=stats)
 
