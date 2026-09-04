@@ -30,11 +30,7 @@ class Solver_Transient(Solver_ACDC):
                                 show_output: bool = False,
                                 stats: Optional[Statistics] = None
                                 ) -> Tuple[Voltages, Currents]:
-        self._reset_cache()
-        self._stats = stats
-        self.ctx = self._create_context(freq=0)
         self.ctx.analysis_type = Analysis.IC
-
         if show_output:
             print("\nSolving for initial conditions:")
         self._node_administration()
@@ -76,9 +72,17 @@ class Solver_Transient(Solver_ACDC):
                                   # second index: time index
                          TransientAnalysisStatus]:
         self._show_output = show_output
+
+        self._reset_cache()
+        self._stats = stats
+        self.ctx = self._create_context(freq=0)
+
+        # Check if the cond_fn has an estimated_end_time attribute, which can be used to show progress
+        estimated_end_time = getattr(cond_fn, 'estimated_end_time', None)
         with (
               Statistics(show=show_output,owner=stats) as _stats,
-              KeyboardPoller() as kb
+              KeyboardPoller() as kb,
+              ProgressReporter(self.ctx, total=estimated_end_time) as progress
              ):
             # Solve initial condition
             ic_voltages, ic_currents = self.solve_initial_condition(show_output=show_output, stats=_stats)
@@ -139,58 +143,55 @@ class Solver_Transient(Solver_ACDC):
                                 # so that we don't accidentally use cached values from the IC solve
                                 # during the transient solve
 
-            # Check if the cond_fn has an estimated_end_time attribute, which can be used to show progress
-            estimated_end_time = getattr(cond_fn, 'estimated_end_time', None)
-            with ProgressReporter(self.ctx, total=estimated_end_time) as progress:
-                try:
-                    stop = False
-                    while not stop:
-                        if kb.get_key() == 'q':
-                            print('\nQ-key pressed, quiting\n')
-                            break
-                        v, i = self.solve_single_timestep(stats=_stats)
-                        if steps_done == size_steps:
-                            # Enlarge the vc_ array
-                            new_size = 2 * steps_done
-                            plus_size = new_size - steps_done
-                            vc_ = np.pad(vc_,((0,0),(0,plus_size)))
-                            time_ = np.pad(time_,(0,plus_size))
-                            size_steps = new_size
+            try:
+                stop = False
+                while not stop:
+                    if kb.get_key() == 'q':
+                        print('\nQ-key pressed, quiting\n')
+                        break
+                    v, i = self.solve_single_timestep(stats=_stats)
+                    if steps_done == size_steps:
+                        # Enlarge the vc_ array
+                        new_size = 2 * steps_done
+                        plus_size = new_size - steps_done
+                        vc_ = np.pad(vc_,((0,0),(0,plus_size)))
+                        time_ = np.pad(time_,(0,plus_size))
+                        size_steps = new_size
 
-                        steps_done += 1
-                        time_[steps_done-1] = self.ctx.t
+                    steps_done += 1
+                    time_[steps_done-1] = self.ctx.t
 
-                        for n in self._all_nodes():
-                            vc_[idx_[n],steps_done-1] = v[n]
-                        for c in self.components:
-                            if c.returns_current():
-                                vc_[idx_[c],steps_done-1] = i[c]
+                    for n in self._all_nodes():
+                        vc_[idx_[n],steps_done-1] = v[n]
+                    for c in self.components:
+                        if c.returns_current():
+                            vc_[idx_[c],steps_done-1] = i[c]
 
-                        self.ctx.steps = steps_done # type: ignore
-                        self.ctx.vc_ = vc_ # type: ignore
+                    self.ctx.steps = steps_done # type: ignore
+                    self.ctx.vc_ = vc_ # type: ignore
 
-                        if show_output:
-                            progress.update(self.ctx.t)
-                        for comp in self.components:
-                            comp.update_state(self.ctx)
-                        transient_result = cond_fn(self.ctx)
-                        stop = transient_result.should_stop()
-                    if save_state:
-                        # Save the current solution for the next transient simulation
-                        # as a new initial for all components (which carry state).
-                        for comp in self.components:
-                            comp.initial_state_from_solution(self.ctx)
-                except np.linalg.LinAlgError as e:
-                    # Catch linear algebra errors that may occur during
-                    # the solve_mna calls, which may be due to numerical
-                    # issues or due to the circuit becoming unsolvable at
-                    # some point during the transient simulation. In this
-                    # case, we print an error message and return the
-                    # results up until the point where the error occurred.
                     if show_output:
-                        print(f"Linear algebra error at time {self.ctx.t}: {e}")
-                    # TODO: change to new system
-                    time_ = time_[:len(self.ctx.voltage_history)] # pyright: ignore[reportAttributeAccessIssue]
+                        progress.update(self.ctx.t)
+                    for comp in self.components:
+                        comp.update_state(self.ctx)
+                    transient_result = cond_fn(self.ctx)
+                    stop = transient_result.should_stop()
+                if save_state:
+                    # Save the current solution for the next transient simulation
+                    # as a new initial for all components (which carry state).
+                    for comp in self.components:
+                        comp.initial_state_from_solution(self.ctx)
+            except np.linalg.LinAlgError as e:
+                # Catch linear algebra errors that may occur during
+                # the solve_mna calls, which may be due to numerical
+                # issues or due to the circuit becoming unsolvable at
+                # some point during the transient simulation. In this
+                # case, we print an error message and return the
+                # results up until the point where the error occurred.
+                if show_output:
+                    print(f"Linear algebra error at time {self.ctx.t}: {e}")
+                # TODO: change to new system
+                time_ = time_[:len(self.ctx.voltage_history)] # pyright: ignore[reportAttributeAccessIssue]
 
         time_ = time_[:steps_done]
         vc_ = vc_[:,:steps_done]
