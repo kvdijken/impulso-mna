@@ -448,7 +448,7 @@ class Solver_ACDC():
 def API_solve_dc(circuit: Circuit,
                  show_output: bool = False,
                  stats: Optional[Statistics] = None
-                 ) -> SingleFrequencySolution | MultipleFrequencySolution:
+                 ) -> SingleFrequencySolution:
     '''
     Convenience function to solve a circuit for DC analysis.
     '''
