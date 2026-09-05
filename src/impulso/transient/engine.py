@@ -190,8 +190,6 @@ class Solver_Transient(Solver_ACDC):
                 # results up until the point where the error occurred.
                 if show_output:
                     print(f"Linear algebra error at time {self.ctx.t}: {e}")
-                # TODO: change to new system
-                time_ = time_[:len(self.ctx.voltage_history)] # pyright: ignore[reportAttributeAccessIssue]
 
         time_ = time_[:steps_done]
         vc_ = vc_[:,:steps_done]
