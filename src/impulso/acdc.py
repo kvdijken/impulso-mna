@@ -17,8 +17,7 @@ from .currentdict import CurrentDict
 
 
 type Voltage = complex
-type Current = Tuple[complex, ...] # One component can carry multiple currents
-                                   # Though only compound components
+type Current = complex
 type Voltages = Dict[Node, Voltage]
 type Currents = Dict[str | Component, Current]
 type SingleFrequencySolution = Tuple[Voltages, Currents]

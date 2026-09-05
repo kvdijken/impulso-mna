@@ -35,24 +35,32 @@ def API_solve_transient_until(circuit: Circuit,
                                              TransientAnalysisStatus
                                             ]:
 
-    # TODO: Maybe split into extract_voltages and extract_currents?
-    def extract(vc: NDArray, # 2D array of voltages and currents over time
+    def extract_voltages(vc: NDArray, # 2D array of voltages and currents over time
                             # 1st index = node or component
                             # 2nd index = time
                 idx: Dict[Node|Component, int], # index into vc by either
                                                 # node (for voltage)
                                                 # component (for current)
-                what: Literal['voltage'] | Literal['current'] # return either voltages or currents
                 ) -> Dict[K,List[Any]]:
         result: Dict[K,List[Any]] = defaultdict()
         for k in idx.keys():
-            if isinstance(k,Component):
-                if what == 'current':
-                    result[k] = vc[idx[k]]
-            elif what == 'voltage':
+            if not isinstance(k,Component):
                 # k is not a Component, so k must be a Node
                 result[k] = vc[idx[k]]
         return dict(result)
+
+    def extract_currents(vc: NDArray, # 2D array of voltages and currents over time
+                            # 1st index = node or component
+                            # 2nd index = time
+                         idx: Dict[Node|Component, int], # index into vc by either
+                                                         # node (for voltage)
+                                                         # component (for current)
+                ) -> Dict[Component,List[Current]]:
+        result = CurrentDict()
+        for k in idx.keys():
+            if isinstance(k,Component):
+                result[k] = vc[idx[k]]
+        return result
 
     if show_output:
         print("Starting transient solve until userdefined stop criterium")
@@ -65,8 +73,8 @@ def API_solve_transient_until(circuit: Circuit,
                                                     dt=dt,
                                                     save_state=save_state,
                                                     stats=_stats)
-        _v = extract(_vc,_dict,'voltage')
-        _c = extract(_vc,_dict,'current')
+        _v = extract_voltages(_vc,_dict)
+        _c = extract_currents(_vc,_dict)
     return np.array(_t), _v, _c, result
 
 
