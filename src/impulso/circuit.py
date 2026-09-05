@@ -68,6 +68,10 @@ class Circuit:
             f")"
         )
 
+    def short_repr(self) -> str:
+        """Returns a short string representation of the circuit, listing all components."""
+        return ', '.join(repr(comp) for comp in self.components)
+
     def num_nodes(self):
         return len(
             set(

@@ -30,6 +30,8 @@
   See steady_state_test_RLC.py for use of this function.
 - new convenience function set_plot_axes() in impulso.helpers which sets x and y
   labels and pretty x and y ticks for matplotlib plots.
+- class Circuit has a new method short_repr() which gives a string
+  representation of all components in the circuit with their values.
 
 
 
