@@ -1,5 +1,6 @@
 from enum import Enum
 
+
 class Analysis(Enum):
     IC = 0
     DC = 1
@@ -16,6 +17,8 @@ internal nodes. int is easier for the user to query
 node voltages. Leave it like it as for the time being.
 '''
 type Node = int | str
+
+
 
 
 

@@ -13,6 +13,7 @@ from .components.bjt import NPN
 from .circuit import Circuit
 from .sources.source import PowerSource
 from .helperregistry import registry, StampingHelper
+from .currentdict import CurrentDict
 
 
 type Voltage = complex
@@ -341,14 +342,11 @@ class Solver_ACDC():
     def _extract_currents(self,
                           return_real: bool
                           ) -> dict[str|Component, Tuple[complex, ...]]: # dict comp_id | component -> complex current
-        currents = {}
+        currents = CurrentDict()
         for comp in self._current_components:
             current = comp.current(self.ctx)
             if return_real:
                 current = current.real
-            # TODO: Decide if we want to return currents by component id or by Component instance.
-            # Several functions define a return type of only Component, not str
-            currents[comp.id] = current # by id
             currents[comp] = current # by Component
         return currents
 

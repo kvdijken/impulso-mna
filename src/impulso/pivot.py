@@ -8,9 +8,8 @@ from numpy.typing import NDArray
 from quantiphy import Quantity
 
 from .base import Node
-from .components.component import Component
 from .acdc import MultipleFrequencySolution, Times, Voltage, Voltages, Current, Currents, VoltagesSeries, CurrentsSeries, TimeSeriesSolution
-
+from .currentdict import CurrentDict
 
 
 def freq_pivot_and_select(data: MultipleFrequencySolution,
@@ -150,6 +149,7 @@ def freq_pivot_and_select(data: MultipleFrequencySolution,
 
 
 
+
 K = TypeVar('K', bound=Hashable)
 
 ComponentType = Union[str, "Component"]
@@ -207,7 +207,7 @@ def i_pivot(data: list[Currents] # list[component -> component current]
     Dict[ComponentType, List[complex]]
         Mapping from each component identifier to the list of currents seen in order.
     """
-    return _pivot_generic(data)  # type: ignore[return-value]
+    return CurrentDict(_pivot_generic(data))  # type: ignore[return-value]
 
 
 def transpose_dicts(data: List[Dict[K,Any]],
