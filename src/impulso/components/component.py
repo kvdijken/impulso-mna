@@ -5,6 +5,7 @@ import abc
 
 import numpy as np
 from numpy.typing import NDArray
+from quantiphy import Quantity
 
 from ..base import Analysis, Node
 
@@ -122,20 +123,24 @@ class Component(CircuitItem):
     def __repr__(self) -> str:
         _value = self.__value__()
         _type_name = self.__component_typename__()
-        if _value is None:
-            result = _type_name
-        else:
+        result = self.id + '(' + _type_name + ")"
+        if _value is not None:
             if not isinstance(_value,str):
                 _value = str(_value)
-            result = _type_name + "=" + _value
+            result += '=' + _value
             if isinstance(self, EnergyStorageComponent):
                 _initial = self.__initial__()
                 if _initial is not None:
-                    result += f" (initial={_initial[0]}{_initial[1]})"
+                    result += f" (initial={Quantity(_initial[0], _initial[1]).render(form='si',spacer='')})"
         return result
 
     @abc.abstractmethod
-    def __value__(self) -> str | None:
+    def __value__(self) -> Tuple[float, str] | None:
+        """
+        Returns the value of the component as a human readable form.
+        This is a plain str becuase some components may have more values
+        (e.g. a SinusoidalVoltageSource has amplitude, frequency, phase, etc.).
+        """
         ...
 
     def augments(self, ctx: Context) -> bool:

@@ -5,6 +5,7 @@ from quantiphy import Quantity
 
 from impulso import Circuit, Capacitor, Inductor
 from impulso.transient import *
+from impulso.helpers import set_plot_axes
 
 plt.rcParams['axes.xmargin'] = 0
 
@@ -24,10 +25,10 @@ print(circuit)
 t_stop = .001
 t, v, i, _ = API_solve_transient_fixed_time(circuit,t_stop=t_stop, dt=t_stop/5000, show_output=True)
 
+set_plot_axes()
 plt.plot(t, np.real(v[1]),'k',label='Voltage at node 1')
-plt.xlabel('Time (s)')
-plt.ylabel('Voltage (V)')
 plt.suptitle('Resonating LC Tank Circuit')
-plt.title(f'L={Quantity(l1,"H").render()}, C={Quantity(c1,"F").render()}, Initial current={Quantity(L1.initial_current,"A").render()}') # type: ignore
+title = repr(L1) + ', ' + repr(C1)
+plt.title(title)
 plt.grid()
 plt.show()

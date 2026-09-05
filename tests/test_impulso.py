@@ -4,8 +4,6 @@ import pytest
 from impulso import *
 from impulso.transient import *
 
-# TODO Write test for inductor initial current, can take LC_tank.py for that
-
 
 def within(value, tobe, perc):
     ratio = value / tobe
@@ -1033,7 +1031,7 @@ class Test_transient:
         assert(within(IR1,0.001,0.1))
 
 
-Test_DC().test_8()
+Test_AC().test_8()
 # Test_transient().test_1()
 # Test_AC().test_5()
 # Test_DC().test_11()
