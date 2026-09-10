@@ -48,7 +48,7 @@ print(f"Expected period: {Quantity(period_expected, 's').render(form='si')}")
 print()
 
 t, v, i, transient_result = API_solve_transient_until_steady_state(circuit,
-                                                               dt=1e-6,
+                                                               dt=1e-7,
                                                                detector_id=DC_STEADY_STATE,
                                                                show_output=True,
                                                                abs_tol=1e-2, # REL_TOL is not used in the DC_STEADY_STATE detector.
