@@ -48,7 +48,7 @@ print(f"Expected period: {Quantity(period_expected, 's').render(form='si')}")
 print()
 
 t, v, i, transient_result = API_solve_transient_until_steady_state(circuit,
-                                                               dt=1e-7,
+                                                               dt=1e-6,
                                                                detector_id=DC_STEADY_STATE,
                                                                show_output=True,
                                                                abs_tol=1e-2, # REL_TOL is not used in the DC_STEADY_STATE detector.
@@ -58,6 +58,8 @@ t, v, i, transient_result = API_solve_transient_until_steady_state(circuit,
 
 print("\n" + str(transient_result))
 
+set_plot_axes(y_label=f'$V_C$')
+
 # Plot of analytical solution
 t_ = np.linspace(0, t[-1], t.shape[0])
 alpha = _r/(2*_l)
@@ -65,9 +67,6 @@ omega_0 = 1 / sqrt(_l * _c)
 omega_d = sqrt(omega_0**2 - alpha**2)
 i0 = i[L][0] # initial current through the inductor, get it from the solution
 v_ = np.exp(-alpha*t_) * (_v * np.cos(omega_d * t_) + (-i0/_c+alpha*_v) / omega_d * np.sin(omega_d * t_))
-
-set_plot_axes(y_label=f'$V_C$')
-
 plt.plot(t_,v_,'r--',label='Analytical solution')
 
 # Plot of simulation results
