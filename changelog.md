@@ -1,6 +1,7 @@
-## [3.0.0] - 2026-07-
+## [3.0.0] - 2026-09-10
 
 - introduced steady state detection
+- steady state detection documentation
 - introduced helpers.py module with helper functions
 - transient analysis changed, allows for user defined stop conditions
   like end of time period, steady state detected (DC or with periodics
@@ -32,6 +33,8 @@
   labels and pretty x and y ticks for matplotlib plots.
 - class Circuit has a new method short_repr() which gives a string
   representation of all components in the circuit with their values.
+- class CircuitItem has been discarded. It has been merged with class Component.
+
 
 
 
