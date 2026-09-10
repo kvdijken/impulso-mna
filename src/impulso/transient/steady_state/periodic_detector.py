@@ -67,6 +67,7 @@ class PeriodicSteadyStateDetector(SteadyStateDetector):
 
         if peaks.size == 0:
             # No peaks found, treat as DC
+            # TODO Check if this is the correct way to handle this.
             return 0, 0.0
 
         # Noise in the signal may cause peaks as well.
