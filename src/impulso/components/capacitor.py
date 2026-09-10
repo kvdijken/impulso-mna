@@ -94,6 +94,17 @@ class Capacitor(Component, Stamper, HasAdmittance, EnergyStorageComponent):
         else:
             return (self.initial_voltage, "V")
 
+    def __initial_energy__(self) -> float | None:
+        """
+        Returns the initial energy stored in the component
+        Returns None if no initial condition is specified.
+        Unit is Joule
+        """
+        if self.initial_voltage is None:
+            return None
+        else:
+            return 0.5 * self.capacitance * self.initial_voltage**2
+        
     def admittance(self, s: Optional[complex] = None) -> complex:
         if s is None:
             return 0

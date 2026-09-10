@@ -4,7 +4,7 @@ import numpy as np
 
 from quantiphy import Quantity
 
-from .component import Component, CircuitItem, Context, EnergyStorageComponent
+from .component import Component, Component, Context, EnergyStorageComponent
 from ..base import Analysis
 from ..helperregistry import registry, StampingHelper, Factory
 
@@ -196,6 +196,17 @@ class Inductor(Component, EnergyStorageComponent):
         else:
             return (self.initial_current, "A")
 
+    def __initial_energy__(self) -> float | None:
+        """
+        Returns the initial energy stored in the component
+        Returns None if no initial condition is specified.
+        Unit is Joule
+        """
+        if self.initial_current is None:
+            return None
+        else:
+            return 0.5 * self.inductance * self.initial_current**2
+
     def _has_initial_condition(self) -> bool:
         return self.initial_current is not None
 
@@ -231,7 +242,7 @@ class Inductor(Component, EnergyStorageComponent):
         return ctx.x[augm]
 
 
-class MutualInductance(CircuitItem):
+class MutualInductance(Component):
     """
     Coupling between two inductors.
 
@@ -256,14 +267,17 @@ class MutualInductance(CircuitItem):
     def __component_typename__(self) -> str:
         return "K"
 
-    def __value__(self) -> str | None:
-        return self.L1.id + "," + self.L2.id + "," + str(self.k)
+    def __value__(self) -> Tuple[float, str] | None:
+        return (self.k, self.L1.id + "," + self.L2.id)
 
     def stamps(self) -> bool:
         return False
 
     def returns_current(self) -> bool:
         return False
+
+    def current(self, ctx: Context) -> complex | Tuple[complex, ...]:
+        raise NotImplementedError("MutualInductance does not have a current, it's just a helper for managing inductors")
 
     def mutual_M(self):
         M = self.k * np.sqrt(self.L1.inductance * self.L2.inductance)
