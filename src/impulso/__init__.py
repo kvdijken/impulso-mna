@@ -6,7 +6,7 @@ from .components.bjt import BJT, NPN, PNP
 from .components.capacitor import Capacitor
 from .sources.cccs import CCCS
 from .sources.ccvs import CCVS
-from .components.component import Component, CircuitItem, Context, CompoundComponent
+from .components.component import Component, Context, CompoundComponent
 from .sources.dccurrentsource import DCCurrentSource
 from .sources.dcvoltagesource import DCVoltageSource
 from .sources.diracdeltavoltagesource import DiracDeltaVoltageSource

@@ -204,9 +204,8 @@ class Circuit:
         self.shunt(array, nodes)
 
 
-    def add_instruction(self, instruction: CircuitItem):
-        # TODO: solve the type ignore
-        self.components.append(instruction) # type: ignore
+    def add_instruction(self, component: Component):
+        self.components.append(component)
         return self
 
 
@@ -224,7 +223,7 @@ class Circuit:
 
         return _nodes_int + _nodes_str
 
-    def all_of_type(self, _type: Type[CircuitItem]) -> Sequence[CircuitItem]:
+    def all_of_type(self, _type: Type[Component]) -> Sequence[Component]:
         result = [c for c in self.components if isinstance(c, _type)]
         return result
 

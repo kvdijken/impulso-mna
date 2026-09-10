@@ -30,28 +30,54 @@ class HasAdmittance(Protocol):
         pass
 
 
-class CircuitItem(abc.ABC):
+class Component(abc.ABC):
     """Base class for items in the circuit (components and instructions)."""
-    __value__: Any
+
+
+class Context():
+    ground_node: Node
+    analysis_type: Analysis
+    x: NDArray[np.complex128] # previous solution vector (node voltages)
+    Y: NDArray[np.complex128] # augmented admittance matrix
+    z: NDArray[np.complex128] # RHS vector
+
+    t: float # time
+    dt: float # timestep
+    s: Optional[complex] # complex frequency
+
+    # query index into admittance matrix for a given circuit item
+    idx_query_fn: Callable[[Component |      # query circuit item
+                            Tuple[Node, ...]], # query list of nodes
+                            Tuple[int |
+                                  None, ...]]  # returns tuple of indices into admittance matrix
+                                               # For every node which has no index into matrix
+                                               # (eg. ground node) it returns None in the tuple
+
+    # query augmentation index for a given circuit item (if it augments the system)
+    augm_query_fn: Callable[[Component], int]
+
+    # query nodes of a circuit item (e.g. component)
+    nodes_query_fn: Callable[[Component],
+                             Tuple[Node, ...]]
+
+    # This dataclass can be extended with additional fields as needed.
+    #
+    # For transient analysis we can add time, dt, previous
+    # voltages and currents etc.
+    #
+    # For AC analysis we can add the complex frequency, etc.
+
+
+class Component():
+    """
+    Base class for all circuit components.
+    """
 
     def __init__(self, id: Optional[str] = None):
         self.id = id or uuid.uuid4().hex
 
     def __str__(self) -> str:
         return self.id
-
-    def __repr__(self) -> str:
-        try:
-            value = self.__value__()
-            _type_name = self.__component_typename__()
-            if value is None:
-                return _type_name
-            else:
-                if not isinstance(value,str):
-                    value = str(value)
-                return _type_name + "=" + value
-        except:
-            return self.__str__()
 
     def __component_typename__(self) -> str:
         """
@@ -79,46 +105,6 @@ class CircuitItem(abc.ABC):
         parameters between transient analyses.
         """
         pass
-
-
-class Context():
-    ground_node: Node
-    analysis_type: Analysis
-    x: NDArray[np.complex128] # previous solution vector (node voltages)
-    Y: NDArray[np.complex128] # augmented admittance matrix
-    z: NDArray[np.complex128] # RHS vector
-
-    t: float # time
-    dt: float # timestep
-    s: Optional[complex] # complex frequency
-
-    # query index into admittance matrix for a given circuit item
-    idx_query_fn: Callable[[CircuitItem |      # query circuit item
-                            Tuple[Node, ...]], # query list of nodes
-                            Tuple[int |
-                                  None, ...]]  # returns tuple of indices into admittance matrix
-                                               # For every node which has no index into matrix
-                                               # (eg. ground node) it returns None in the tuple
-
-    # query augmentation index for a given circuit item (if it augments the system)
-    augm_query_fn: Callable[[CircuitItem], int]
-
-    # query nodes of a circuit item (e.g. component)
-    nodes_query_fn: Callable[[CircuitItem],
-                             Tuple[Node, ...]]
-
-    # This dataclass can be extended with additional fields as needed.
-    #
-    # For transient analysis we can add time, dt, previous
-    # voltages and currents etc.
-    #
-    # For AC analysis we can add the complex frequency, etc.
-
-
-class Component(CircuitItem):
-    """
-    Base class for all circuit components.
-    """
 
     def __repr__(self) -> str:
         _value = self.__value__()
