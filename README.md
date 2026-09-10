@@ -1,4 +1,3 @@
-
 # impulso-mna
 
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
@@ -21,16 +20,16 @@ import impulso
 
 * Modified Nodal Analysis (MNA) core
 * Unified framework for:
-
   * DC operating point analysis
   * AC small-signal analysis
   * Transient simulation
 * Support for:
-
   * Resistors, capacitors, inductors
   * Independent voltage and current sources
   * Nonlinear components (e.g. diodes, BJTs)
 * Companion models for transient analysis
+* Steady-state detection for transient simulations
+* Several steady-state detectors for different types of signals
 * Extensible component API for custom devices
 * Designed for readability and experimentation
 
@@ -131,7 +130,6 @@ The repository includes several example simulations demonstrating the capabiliti
 Simulates the nonlinear current–voltage characteristic of a diode using DC sweep.
 
 * Demonstrates:
-
   * Nonlinear solving
   * Operating point convergence
 * Output: exponential I–V curve
@@ -145,7 +143,6 @@ Simulates the nonlinear current–voltage characteristic of a diode using DC swe
 Generates a family of curves (Ic vs Vce) for different base currents.
 
 * Demonstrates:
-
   * BJT modeling (e.g. Ebers–Moll)
   * Parameter sweeps
 * Output: characteristic transistor curves including saturation behavior and output resistance (Early voltage).
@@ -159,7 +156,6 @@ Generates a family of curves (Ic vs Vce) for different base currents.
 Implements a simple frequency-modulation detector based on pulse counting.
 
 * Demonstrates:
-
   * Transient simulation
   * Time-domain signal processing
 * Output: recovered modulation signal from pulse frequency
@@ -173,7 +169,6 @@ Implements a simple frequency-modulation detector based on pulse counting.
 Applies a Dirac-like pulse to an RC circuit and observes the response.
 
 * Demonstrates:
-
   * Impulse-like excitation
   * Transient response of linear systems
 * Output: exponential decay consistent with RC time constant
@@ -181,12 +176,142 @@ Applies a Dirac-like pulse to an RC circuit and observes the response.
 ![Alt text](images/dirac-pulse.png)
 
 ---
-### 5 Relaxation oscillator
+
+### 5. Relaxation oscillator
 
 This is a relaxation oscillator as described in https://youtu.be/2a1I1X3RV0g. This is a hard circuit to simulate and takes more than than the other typical example scripts.
 
 ![Alt text](images/w2aew_105.png)
 
+---
+
+## ⏱️ Steady-State Detection
+
+Transient simulations do not always have a predictable settling time. In particular, this can be a problem when running parameter sweeps, where changing a circuit parameter can significantly change the time required for the circuit to reach its final behaviour.
+
+**impulso-mna** provides steady-state detectors that can automatically terminate a transient simulation when the circuit's dynamic state has reached the requested condition.
+
+The detectors automatically monitor **all capacitor voltages and inductor currents**. This set of signals is fixed and cannot be changed by the user. The detectors therefore evaluate the complete dynamic state of the circuit rather than requiring the user to select particular signals to monitor.
+
+This makes it possible to run simulations until they have actually settled, rather than selecting an unnecessarily long fixed simulation time.
+
+A typical use case is a parameter sweep in which the settling time varies:
+
+```text
+parameter sweep
+      │
+      ▼
+transient simulation
+      │
+      ├── not settled → continue
+      │
+      └── settled → stop
+```
+
+This is particularly useful for circuits containing oscillators, resonators, filters, and other systems for which the required simulation time is difficult to predict analytically.
+
+### Detector types
+
+Several detectors are available, each intended for a different type of steady-state behaviour:
+
+| Detector | Intended signal behaviour | Detection principle |
+|---|---|---|
+| **DC** | Constant signal | Checks variation over a recent time window |
+| **Mean** | Slowly varying or noisy signal | Checks the change in the window mean |
+| **MeanEnvelope** | Periodic signal | Checks both the mean and signal envelope |
+| **Periodic** | Periodic signal | Detects repetition using autocorrelation |
+| **SubSamplingPeriodic** | Periodic signal | Periodic detection with sub-sample period estimation |
+
+All detectors operate on the same automatically determined set of signals: **every capacitor voltage and every inductor current present in the circuit**.
+
+### DC detector
+
+The DC detector is intended for circuits whose dynamic state should settle to constant values.
+
+It examines a recent window of capacitor voltages and inductor currents and determines whether their variation is below the specified tolerance.
+
+This is useful for circuits such as:
+
+* RC networks settling to a final voltage
+* Detector or demodulator outputs settling to a DC level
+* Bias voltages reaching their operating values
+
+### Mean detector
+
+The Mean detector is useful when the instantaneous dynamic signals may contain some variation or noise, but their average values should become stable.
+
+Instead of requiring every sample to be nearly identical, the detector compares the mean values of successive portions of the observation window.
+
+This makes it less sensitive to instantaneous fluctuations than a simple DC detector.
+
+### MeanEnvelope detector
+
+For periodic signals, the average value alone is not sufficient to establish that the circuit has reached a steady state. The amplitude may still be changing even though its mean has already stabilized.
+
+The MeanEnvelope detector therefore requires both:
+
+* The mean value of the monitored dynamic signals to have stabilized
+* Their signal envelope to have stabilized
+
+This is useful for oscillators and other circuits where the desired steady state is a periodic waveform with a stable amplitude and DC offset.
+
+### Periodic detector
+
+The Periodic detector is intended for circuits whose steady state is periodic.
+
+Rather than comparing individual samples at fixed time offsets, it determines whether the monitored dynamic signals repeat with a stable period. The detector uses autocorrelation to identify the periodicity.
+
+The signals are first demeaned and normalized so that the correlation primarily describes waveform repetition rather than absolute signal level.
+
+The observation window should contain **multiple periods** of the waveform. A window that is too short can prevent reliable identification of the fundamental period.
+
+### SubSamplingPeriodic detector
+
+The SubSamplingPeriodic detector extends periodic detection by estimating the period with **sub-sample resolution**.
+
+The correlation peak does not necessarily occur exactly at an integer number of simulation time steps. The detector therefore uses the neighbouring correlation samples to interpolate the position of the correlation peak.
+
+This allows the estimated period, and consequently the detected frequency, to have a resolution finer than the transient simulation time step.
+
+### Tolerances
+
+Steady-state detection uses absolute and relative tolerances.
+
+The **absolute tolerance** is useful for controlling the maximum permitted change in the physical units of a signal. It is especially useful for small signals or when the expected signal magnitude is close to zero.
+
+The **relative tolerance** makes the criterion scale with the magnitude of the signal and is useful when the monitored dynamic quantities have significantly different magnitudes.
+
+For noisy signals, an absolute tolerance can often be more appropriate than a strict relative-error criterion because small random fluctuations can otherwise prevent the detector from declaring steady state.
+
+### Observation window
+
+All detectors operate on a recent window of transient results rather than requiring the complete transient history.
+
+The choice of window size is important:
+
+* A window that is too short may contain insufficient information to establish steady state.
+* A longer window generally provides a more reliable measurement but requires the circuit to remain simulated for longer before detection is possible.
+* For periodic detection, the window should contain several periods of the expected waveform.
+
+Consequently, the window size is part of the detector configuration rather than simply being a performance parameter.
+
+### Using a detector to terminate a transient simulation
+
+Transient simulation can be terminated using a steady-state detector that is evaluated after each transient step.
+
+The detector automatically evaluates **all capacitor voltages and inductor currents** in the circuit. No selection of monitored signals is required or possible.
+
+The transient solver continues until the detector reports that the requested steady state has been reached, or until the configured maximum simulation time is exceeded.
+
+This allows the transient simulation API to support both fixed-time and condition-based termination.
+
+### Why this is useful
+
+Steady-state detection is particularly valuable for **parameter sweeps where settling time varies**.
+
+For example, when sweeping the frequency of an FM carrier through a detector circuit, the settling time may depend on the circuit response at each frequency. A fixed simulation time must either be chosen conservatively or risk terminating before the circuit has settled.
+
+A steady-state detector instead allows each simulation to run only as long as necessary, while checking the complete dynamic state of the circuit.
 ---
 
 ## 🧠 Design Philosophy
@@ -195,6 +320,7 @@ This is a relaxation oscillator as described in https://youtu.be/2a1I1X3RV0g. Th
 * **Explicit stamping**: Components directly contribute to MNA matrices
 * **Unified API**: Same interface across DC / AC / transient
 * **Extensibility first**: Easy to implement custom components
+* **Adaptive transient termination**: Simulations can stop when their signals have actually reached steady state
 
 ---
 
@@ -220,7 +346,7 @@ pip install -e .[dev]
 
 Typical structure:
 
-```
+```text
 .
 ├── impulso/
 ├── examples/
@@ -241,6 +367,7 @@ python examples/diode_curve.py
 * Uses NumPy for linear algebra
 * Designed to be efficient but still readable
 * Profiling suggests convergence checks can be a bottleneck — optimizations welcome
+* Steady-state detection operates on the recent observation window rather than requiring the complete transient history
 
 ---
 
@@ -261,12 +388,6 @@ MIT License (or your chosen license)
 
 ---
 
-## 🏁 Roadmap
-
-Here’s a revised **Roadmap** section that reflects a stable, maintenance-focused direction:
-
----
-
 ## 🎯 Scope & Philosophy
 
 **impulso-mna** is intentionally designed as a **minimal, foundational implementation of Modified Nodal Analysis (MNA)**.
@@ -276,6 +397,7 @@ Its purpose is to provide:
 * A clear and correct reference implementation of MNA
 * A lightweight engine for DC, AC, and transient simulation
 * A clean and predictable API for circuit construction and analysis
+* Reliable condition-based termination of transient simulations
 
 The package prioritizes **clarity, stability, and simplicity** over feature breadth. It is deliberately kept:
 
@@ -308,7 +430,7 @@ This package targets more demanding simulation scenarios and may include:
 
 The two packages are **intentionally independent and self-contained**:
 
-```text id="y3y2y3"
+```text
 impulso-mna   → minimal, stable, and dependency-light MNA implementation
 impulsox-mna  → advanced, feature-rich, fully independent simulator
 ```
@@ -326,6 +448,7 @@ This separation ensures that:
 * The base package avoids architectural overhead such as dependency injection or layered abstractions
 
 ---
+
 ## 🏁 Roadmap
 
 **impulso-mna** is intended to remain a **stable and minimal core package**. Its functionality is largely complete and will not significantly expand over time.
