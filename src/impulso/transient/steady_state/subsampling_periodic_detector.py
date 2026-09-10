@@ -62,6 +62,8 @@ class SubsamplingDetector(SteadyStateDetector):
         i = peaks[np.argmax(corr_pos[peaks])] # index of the highest peak in corr_pos
 
         # Subsampling
+        # Fit a second order polynomial to the peak and its neighbors
+        # to find a more accurate peak location
         y1 = corr_pos[i-1]
         y2 = corr_pos[i]
         y3 = corr_pos[i+1]
